@@ -315,6 +315,9 @@ func (c *Config) LoadSMap(smp map[string]string) {
 
 // loadSMap set the map data to config, the caller must hold the data lock.
 func (c *Config) loadSMap(smp map[string]string) {
+	if c.data == nil && len(smp) > 0 {
+		c.data = make(map[string]any, len(smp))
+	}
 	for k, v := range smp {
 		c.data[k] = v
 	}
