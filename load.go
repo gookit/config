@@ -15,7 +15,6 @@ import (
 	"dario.cat/mergo"
 	"github.com/gookit/goutil/errorx"
 	"github.com/gookit/goutil/fsutil"
-	"github.com/gookit/goutil/strutil"
 )
 
 // LoadFiles load one or multi files, will fire OnLoadData event
@@ -190,7 +189,8 @@ func LoadOSEnvByFilter(filterFn func(key string) (loadIt bool, cfgKey string)) {
 //   - `filterFn` return cfgKey can be empty, will use key instead.
 func (c *Config) LoadOSEnvByFilter(filterFn func(key string) (loadIt bool, cfgKey string)) {
 	for _, str := range os.Environ() {
-		key, val := strutil.SplitKV(str, "=")
+		// do not trim the value, keep it same as the LoadOSEnv()
+		key, val, _ := strings.Cut(str, "=")
 		if loadIt, cfgKey := filterFn(key); loadIt {
 			if cfgKey == "" {
 				cfgKey = strings.ToLower(key)
