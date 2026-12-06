@@ -19,7 +19,7 @@ func ValDecodeHookFunc(parseEnv, parseTime bool) mapstructure.DecodeHookFunc {
 		}
 
 		var err error
-		str := data.(string)
+		str := reflect.ValueOf(data).String()
 		if parseEnv {
 			// https://docs.docker.com/compose/environment-variables/env-file/
 			str, err = envutil.ParseOrErr(str)
