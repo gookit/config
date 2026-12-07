@@ -40,6 +40,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 )
 
@@ -187,7 +188,9 @@ func (c *Config) AddDriver(driver Driver) {
 		}
 	}
 
-	c.driverNames = append(c.driverNames, format)
+	if !slices.Contains(c.driverNames, format) {
+		c.driverNames = append(c.driverNames, format)
+	}
 	c.decoders[format] = driver.GetDecoder()
 	c.encoders[format] = driver.GetEncoder()
 }
