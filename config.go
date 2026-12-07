@@ -214,6 +214,12 @@ func (c *Config) DelDriver(format string) {
 	format = c.resolveFormat(format)
 	delete(c.decoders, format)
 	delete(c.encoders, format)
+
+	// keep DriverNames() in step with the decoders: a removed driver was still
+	// listed, so a caller that picked a name from it could not load the format.
+	if idx := slices.Index(c.driverNames, format); idx >= 0 {
+		c.driverNames = slices.Delete(c.driverNames, idx, idx+1)
+	}
 }
 
 /*************************************************************

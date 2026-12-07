@@ -41,3 +41,22 @@ func TestDriverNamesUniqueOnReplacement(t *testing.T) {
 		})
 	}
 }
+
+// TestDelDriverDropsName a removed driver kept its name in DriverNames(), so a
+// caller that picked a format from that list could not load it.
+func TestDelDriverDropsName(t *testing.T) {
+	c := config.NewEmpty("del-driver")
+	c.AddDriver(config.NewDriver("custom", json.Unmarshal, json.Marshal))
+	c.AddAlias("custom", "cs")
+	assert.Eq(t, []string{"custom"}, c.DriverNames())
+
+	// the alias resolves to the driver name
+	c.DelDriver("cs")
+	assert.Empty(t, c.DriverNames())
+	assert.False(t, c.HasDecoder("custom"))
+	assert.False(t, c.HasEncoder("custom"))
+
+	// re-adding the format keeps the list free of duplicates
+	c.AddDriver(config.NewDriver("custom", json.Unmarshal, json.Marshal))
+	assert.Eq(t, []string{"custom"}, c.DriverNames())
+}
