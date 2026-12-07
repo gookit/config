@@ -4,6 +4,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"time"
 
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/gookit/goutil/envutil"
@@ -29,6 +30,11 @@ func ValDecodeHookFunc(parseEnv, parseTime bool) mapstructure.DecodeHookFunc {
 		}
 		if len(str) < 2 {
 			return str, nil
+		}
+		if parseTime && reflects.IsDurationType(t) {
+			if duration, err := time.ParseDuration(str); err == nil {
+				return duration, nil
+			}
 		}
 
 		// feat: support parse time or duration string. eg: 10s
