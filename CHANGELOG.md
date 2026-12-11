@@ -10,6 +10,8 @@ Release notes for versions older than `v2.2.8` are on the
 
 ## [Unreleased]
 
+## [v2.2.11] - 2026-12-11
+
 ### Added
 
 - With `ParseTime`, a duration target now accepts the standard Go duration forms
@@ -32,7 +34,7 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Changed
 
-- Dependencies: `gookit/goutil` v0.8.6 → v0.10.0, `gookit/ini/v2` v2.3.3 → v2.3.4,
+- Dependencies: `gookit/goutil` v0.8.6 → v0.10.0, `gookit/ini/v2` v2.3.3 → v2.3.5,
   and the indirect `go-viper/mapstructure/v2` → v2.5.0, `goccy/go-yaml` → v1.19.2.
 
 ## [v2.2.10] - 2026-11-06
@@ -85,7 +87,8 @@ Release notes for versions older than `v2.2.8` are on the
 
 - The minimum Go version is now 1.21.
 
-[Unreleased]: https://github.com/gookit/config/compare/v2.2.10...HEAD
+[Unreleased]: https://github.com/gookit/config/compare/v2.2.11...HEAD
+[v2.2.11]: https://github.com/gookit/config/compare/v2.2.10...v2.2.11
 [v2.2.10]: https://github.com/gookit/config/compare/v2.2.9...v2.2.10
 [v2.2.9]: https://github.com/gookit/config/compare/v2.2.8...v2.2.9
 [v2.2.8]: https://github.com/gookit/config/compare/v2.2.7...v2.2.8
