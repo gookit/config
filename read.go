@@ -534,6 +534,9 @@ func (c *Config) Strings(key string) (arr []string) {
 	// find from cache
 	if enableCache {
 		if cached, ok := c.cachedStringArr(key); ok {
+			if c.opts.ParseEnv {
+				return slices.Clone(cached)
+			}
 			return cached
 		}
 		gen = c.cacheGeneration()
@@ -565,6 +568,9 @@ func (c *Config) Strings(key string) (arr []string) {
 	// add cache
 	if enableCache {
 		c.cacheStringArr(gen, key, arr)
+		if c.opts.ParseEnv {
+			return slices.Clone(arr)
+		}
 	}
 	return
 }
@@ -610,6 +616,9 @@ func (c *Config) StringMap(key string) (mp map[string]string) {
 	// find from cache
 	if enableCache {
 		if cached, ok := c.cachedStringMap(key); ok {
+			if c.opts.ParseEnv {
+				return maps.Clone(cached)
+			}
 			return cached
 		}
 		gen = c.cacheGeneration()
@@ -669,6 +678,9 @@ func (c *Config) StringMap(key string) (mp map[string]string) {
 	// add cache
 	if enableCache {
 		c.cacheStringMap(gen, key, mp)
+		if c.opts.ParseEnv {
+			return maps.Clone(mp)
+		}
 	}
 	return
 }

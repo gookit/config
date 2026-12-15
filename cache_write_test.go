@@ -84,3 +84,25 @@ func TestSetDataInvalidatesCaches(t *testing.T) {
 	assert.Empty(t, c.Strings("names"))
 	assert.Empty(t, c.StringMap("profile"))
 }
+
+func TestCachedParseEnvCollectionsAreIndependent(t *testing.T) {
+	t.Setenv("CONFIG_TEST_NAME", "alice")
+	t.Setenv("CONFIG_TEST_ENV", "prod")
+	c := New("test", EnableCache, ParseEnv)
+	c.SetData(map[string]any{
+		"names":  []string{"${CONFIG_TEST_NAME}"},
+		"labels": map[string]string{"env": "${CONFIG_TEST_ENV}"},
+	})
+	// Mutate both the initial result and a cache hit.
+	for i := 0; i < 2; i++ {
+		names := c.Strings("names")
+		labels := c.StringMap("labels")
+		names[0] = "bob"
+		delete(labels, "env")
+		assert.Eq(t, []string{"alice"}, c.Strings("names"))
+		assert.Eq(t, map[string]string{"env": "prod"}, c.StringMap("labels"))
+	}
+	c.ClearCaches()
+	assert.Eq(t, []string{"alice"}, c.Strings("names"))
+	assert.Eq(t, map[string]string{"env": "prod"}, c.StringMap("labels"))
+}
