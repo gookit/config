@@ -10,6 +10,12 @@ Release notes for versions older than `v2.2.8` are on the
 
 ## [Unreleased]
 
+### Fixed
+
+- `Strings()` and `StringMap()` return a copy again when `ParseEnv` is enabled and the value comes from
+  the cache: on a cache hit the cached slice/map was handed out directly, so changing the result
+  changed later reads. #248
+
 ## [v2.2.11] - 2026-12-11
 
 ### Added
