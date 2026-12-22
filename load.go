@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -297,6 +298,9 @@ func (c *Config) LoadData(dataSources ...any) (err error) {
 				continue
 			}
 
+			if sm, ok := ds.(map[string]any); ok {
+				widenTypedMaps(c.data, sm)
+			}
 			if err := mergo.Merge(&c.data, ds, c.opts.MergeOptions...); err != nil {
 				return errorx.WithStack(err)
 			}
@@ -584,10 +588,37 @@ func (c *Config) loadDataMap(data map[string]any) (err error) {
 	if len(c.data) == 0 {
 		c.data = data
 	} else {
+		widenTypedMaps(c.data, data)
 		// again ... will merge data
 		err = mergo.Merge(&c.data, data, c.opts.MergeOptions...)
 	}
 	return err
+}
+
+// widenTypedMaps converts typed maps in dst (eg: map[string]string) to map[string]any
+// if src has a map[string]any at the same key. mergo panics on such a pair.
+func widenTypedMaps(dst, src map[string]any) {
+	for key, val := range src {
+		srcMap, ok := val.(map[string]any)
+		if !ok {
+			continue
+		}
+
+		dstMap, ok := dst[key].(map[string]any)
+		if !ok {
+			rv := reflect.ValueOf(dst[key])
+			if rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
+				continue
+			}
+
+			dstMap = make(map[string]any, rv.Len())
+			for iter := rv.MapRange(); iter.Next(); {
+				dstMap[iter.Key().String()] = iter.Value().Interface()
+			}
+			dst[key] = dstMap
+		}
+		widenTypedMaps(dstMap, srcMap)
+	}
 }
 
 // parse config source code to Config.
