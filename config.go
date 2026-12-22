@@ -90,9 +90,10 @@ type Config struct {
 	data map[string]any
 
 	// loaded config files records
-	loadedUrls  []string
-	loadedFiles []string
-	driverNames []string
+	loadedUrls    []string
+	loadedFiles   []string
+	loadedFormats []string
+	driverNames   []string
 	// driver alias to name map.
 	aliasMap  map[string]string
 	reloading bool
@@ -290,6 +291,7 @@ func (c *Config) ClearData() {
 		c.data = make(map[string]any)
 		c.loadedUrls = []string{}
 		c.loadedFiles = []string{}
+		c.loadedFormats = []string{}
 		return nil
 	})
 }
