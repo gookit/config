@@ -12,6 +12,14 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `ReloadFiles()` failed for a file loaded with an explicit format (eg. `LoadFilesByFormat` on
+  `app.conf`): only the path was remembered, so the reload took the format from the extension and
+  failed with `not register decoder for the format: conf`. The config now remembers the format of
+  each loaded file and uses it on reload; `ClearData()` resets it along with the file list. #249
+- Loading a source into a config that has a typed map at the same key (eg. `map[string]string`)
+  panicked inside `mergo` (`reflect.Value.SetMapIndex: value of type interface {} is not assignable
+  to type string`). Such a map is widened to `map[string]any` before the merge now, without touching
+  other typed maps or the map passed to `Set`. #250
 - `Strings()` and `StringMap()` return a copy again when `ParseEnv` is enabled and the value comes from
   the cache: on a cache hit the cached slice/map was handed out directly, so changing the result
   changed later reads. #248
