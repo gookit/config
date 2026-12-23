@@ -140,8 +140,8 @@ fmt.Println(user.UserName) // inhere
 **Change struct tag name**
 
 ```go
-config.WithOptions(func(opt *Options) {
-    options.DecoderConfig.TagName = "config"
+config.WithOptions(func(opt *config.Options) {
+    opt.DecoderConfig.TagName = "config"
 })
 
 // use custom tag name.
@@ -307,7 +307,7 @@ myConf := config.NewEmpty("my-conf")
 myConf := config.NewGeneric("my-conf")
 
 // create and with some options
-myConf := config.NewWithOptions("my-conf", config.ParseEnv, config.ReadOnly)
+myConf := config.NewWithOptions("my-conf", config.ParseEnv, config.Readonly)
 ```
 
 ## Listen config change
@@ -317,11 +317,11 @@ Now, you can add a hook func for listen config data change. then, you can do som
 **Add hook func on create config**:
 
 ```go
-hookFn := func(event string, c *Config) {
+hookFn := func(event string, c *config.Config) {
     fmt.Println("fire the:", event)
 }
 
-c := NewWithOptions("test", config.WithHookFunc(hookFn))
+c := config.NewWithOptions("test", config.WithHookFunc(hookFn))
 // for global config
 config.WithOptions(config.WithHookFunc(hookFn))
 ```
@@ -378,7 +378,7 @@ config.JSONMarshalIndent = "    "
 **Dump to YAML file**
 
 ```go
-_, err := config.DumpTo(buf, config.YAML)
+_, err := config.DumpTo(buf, config.Yaml)
 ioutil.WriteFile("my-config.yaml", buf.Bytes(), 0755)
 ```
 
@@ -419,8 +419,8 @@ Examples for set options:
 
 ```go
 config.WithOptions(config.WithTagName("mytag"))
-config.WithOptions(func(opt *Options) {
-    opt.SetTagNames("config")
+config.WithOptions(func(opt *config.Options) {
+    opt.SetTagName("config")
 })
 ```
 
@@ -448,7 +448,7 @@ type User struct {
 }
 
 user := &User{}
-goutil.MustOk(c.Decode(user))
+goutil.MustOK(c.Decode(user))
 dump.Println(user)
 ```
 
