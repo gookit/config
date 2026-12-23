@@ -521,7 +521,11 @@ func (c *Config) ReloadFiles() (err error) {
 	bakData = c.data
 	c.data = make(map[string]any)
 
-	err = c.loadFiles(files)
+	for i, file := range files {
+		if err = c.loadFile(file, false, c.loadedFormats[i]); err != nil {
+			break
+		}
+	}
 	c.reloading = false
 	if err != nil {
 		// revert to the back up data on error
@@ -552,6 +556,7 @@ func (c *Config) loadFile(file string, loadExist bool, format string) (err error
 	defer fd.Close()
 
 	// read file content
+	origFormat := format
 	bts, err := io.ReadAll(fd)
 	if err == nil {
 		// get format for file ext
@@ -566,6 +571,7 @@ func (c *Config) loadFile(file string, loadExist bool, format string) (err error
 
 		if !c.reloading {
 			c.loadedFiles = append(c.loadedFiles, file)
+			c.loadedFormats = append(c.loadedFormats, origFormat)
 		}
 	}
 	return
