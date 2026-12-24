@@ -42,6 +42,22 @@ func TestDriverNamesUniqueOnReplacement(t *testing.T) {
 	}
 }
 
+func TestDelDriverReleasesAliases(t *testing.T) {
+	c := config.NewEmpty("reuse-alias")
+	c.AddDriver(config.NewDriver("custom", json.Unmarshal, json.Marshal).WithAliases("cs", "alt"))
+	c.AddDriver(config.NewDriver("other", json.Unmarshal, json.Marshal).WithAlias("keep"))
+
+	c.DelDriver("cs")
+	assert.Eq(t, map[string]string{"keep": "other"}, c.AliasMap())
+	assert.True(t, c.HasDecoder("keep"))
+
+	c.AddDriver(config.NewDriver("alt", json.Unmarshal, json.Marshal))
+	assert.True(t, c.HasDecoder("alt"))
+	assert.True(t, c.HasEncoder("alt"))
+	assert.NoErr(t, c.LoadStrings("alt", `{"value":42}`))
+	assert.Eq(t, 42, c.Int("value"))
+}
+
 // TestDelDriverDropsName a removed driver kept its name in DriverNames(), so a
 // caller that picked a format from that list could not load it.
 func TestDelDriverDropsName(t *testing.T) {

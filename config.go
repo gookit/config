@@ -215,6 +215,12 @@ func (c *Config) DelDriver(format string) {
 	format = c.resolveFormat(format)
 	delete(c.decoders, format)
 	delete(c.encoders, format)
+	// A stale alias would hide a new driver registered under that name.
+	for alias, target := range c.aliasMap {
+		if target == format {
+			delete(c.aliasMap, alias)
+		}
+	}
 
 	// keep DriverNames() in step with the decoders: a removed driver was still
 	// listed, so a caller that picked a name from it could not load the format.
