@@ -12,6 +12,20 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `DelDriver()` left the aliases of the removed driver in the alias map, so registering a new
+  driver under one of them put it in `DriverNames()` while `HasDecoder`/`HasEncoder` returned false
+  and `LoadStrings` could not use it. Aliases that pointed to the removed driver are dropped now.
+  #253
+- `Options.ParseKey` was ignored by `Get`, `Exists`, `GetValue` and `Set` unless an explicit
+  argument was passed, so a config with `ParseKey=false` still traversed nested data and split
+  dotted keys in `Set`. The configured default applies to reads and writes now; an explicit
+  `true`/`false` argument still overrides it and the default configuration still enables paths.
+  #254
+- `ReloadFiles()` failed when a file loaded with `LoadExists()`/`LoadExistsByFormat()` was removed,
+  so the old data stayed and changes in the other files were not loaded. The config remembers
+  which loaded files are optional now: a missing optional file is skipped on reload and loaded
+  again when it returns (its values are gone until then); a missing file loaded with `LoadFiles()`
+  is still an error. #255
 - `ReloadFiles()` failed for a file loaded with an explicit format (eg. `LoadFilesByFormat` on
   `app.conf`): only the path was remembered, so the reload took the format from the extension and
   failed with `not register decoder for the format: conf`. The config now remembers the format of
