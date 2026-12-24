@@ -522,7 +522,7 @@ func (c *Config) ReloadFiles() (err error) {
 	c.data = make(map[string]any)
 
 	for i, file := range files {
-		if err = c.loadFile(file, false, c.loadedFormats[i]); err != nil {
+		if err = c.loadFile(file, c.loadedOptional[i], c.loadedFormats[i]); err != nil {
 			break
 		}
 	}
@@ -572,6 +572,7 @@ func (c *Config) loadFile(file string, loadExist bool, format string) (err error
 		if !c.reloading {
 			c.loadedFiles = append(c.loadedFiles, file)
 			c.loadedFormats = append(c.loadedFormats, origFormat)
+			c.loadedOptional = append(c.loadedOptional, loadExist)
 		}
 	}
 	return
