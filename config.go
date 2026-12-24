@@ -93,7 +93,9 @@ type Config struct {
 	loadedUrls    []string
 	loadedFiles   []string
 	loadedFormats []string
-	driverNames   []string
+	// whether the file at the same index in loadedFiles is allowed to not exist
+	loadedOptional []bool
+	driverNames    []string
 	// driver alias to name map.
 	aliasMap  map[string]string
 	reloading bool
@@ -298,6 +300,7 @@ func (c *Config) ClearData() {
 		c.loadedUrls = []string{}
 		c.loadedFiles = []string{}
 		c.loadedFormats = []string{}
+		c.loadedOptional = []bool{}
 		return nil
 	})
 }
