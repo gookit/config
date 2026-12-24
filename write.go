@@ -27,12 +27,12 @@ func (c *Config) SetData(data map[string]any) {
 	})
 }
 
-// Set value by key. setByPath default is true
+// Set value by key. setByPath defaults to Options.ParseKey.
 func Set(key string, val any, setByPath ...bool) error {
 	return dc.Set(key, val, setByPath...)
 }
 
-// Set a value by key string. setByPath default is true
+// Set a value by key string. setByPath defaults to Options.ParseKey.
 func (c *Config) Set(key string, val any, setByPath ...bool) (err error) {
 	if c.opts.Readonly {
 		return ErrReadonly
@@ -61,7 +61,7 @@ func (c *Config) setValue(key string, val any, sep byte, setByPath []bool) error
 	}
 
 	// disable set by path.
-	if len(setByPath) > 0 && !setByPath[0] {
+	if !c.opts.useKeyPath(setByPath) {
 		c.data[key] = val
 		return nil
 	}
