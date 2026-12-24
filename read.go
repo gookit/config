@@ -33,7 +33,7 @@ func (c *Config) Exists(key string, findByPath ...bool) (ok bool) {
 	}
 
 	// disable find by path.
-	if len(findByPath) > 0 && !findByPath[0] {
+	if !c.opts.useKeyPath(findByPath) {
 		return
 	}
 
@@ -93,18 +93,18 @@ func (c *Config) Keys() []string {
 // Get config value by key string, support get sub-value by key path(eg. 'map.key'),
 func Get(key string, findByPath ...bool) any { return dc.Get(key, findByPath...) }
 
-// Get config value by key, findByPath default is true.
+// Get config value by key. findByPath defaults to Options.ParseKey.
 func (c *Config) Get(key string, findByPath ...bool) any {
 	val, _ := c.GetValue(key, findByPath...)
 	return val
 }
 
-// GetValue get value by given key string. findByPath default is true.
+// GetValue get value by given key string. findByPath defaults to Options.ParseKey.
 func GetValue(key string, findByPath ...bool) (any, bool) {
 	return dc.GetValue(key, findByPath...)
 }
 
-// GetValue get value by given key string. findByPath default is true.
+// GetValue get value by given key string. findByPath defaults to Options.ParseKey.
 //
 // Return:
 //   - ok is true, find value from config
@@ -128,7 +128,7 @@ func (c *Config) GetValue(key string, findByPath ...bool) (value any, ok bool) {
 	}
 
 	// disable find by path.
-	if len(findByPath) > 0 && !findByPath[0] {
+	if !c.opts.useKeyPath(findByPath) {
 		// c.addError(ErrNotFound)
 		return
 	}

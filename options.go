@@ -47,7 +47,7 @@ type Options struct {
 	Readonly bool
 	// EnableCache enable config data cache. default: false
 	EnableCache bool
-	// ParseKey support key path, allow finding value by key path. default: true
+	// ParseKey enables key paths for reads and writes unless overridden per call. Default: true.
 	//
 	// - eg: 'key.sub' will find `map[key]sub`
 	ParseKey bool
@@ -111,6 +111,13 @@ func (o *Options) SetTagName(tagName string) {
 	if o.DecoderConfig != nil {
 		o.DecoderConfig.TagName = tagName
 	}
+}
+
+func (o *Options) useKeyPath(override []bool) bool {
+	if len(override) > 0 {
+		return override[0]
+	}
+	return o.ParseKey
 }
 
 func (o *Options) shouldAddHookFunc() bool {

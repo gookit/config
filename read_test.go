@@ -9,6 +9,23 @@ import (
 	"github.com/gookit/goutil/x/assert"
 )
 
+func TestParseKeyDefault(t *testing.T) {
+	is := assert.New(t)
+	c := New("literal", func(o *Options) { o.ParseKey = false })
+	is.NoErr(c.LoadStrings(JSON, `{"db":{"host":"localhost"}}`))
+	is.False(c.Exists("db.host"))
+	is.Nil(c.Get("db.host"))
+	is.True(c.Exists("db.host", true))
+	is.Eq("localhost", c.Get("db.host", true))
+
+	is.NoErr(c.Set("app.name", "demo"))
+	is.Eq("demo", c.Get("app.name", false))
+	is.False(c.Exists("app"))
+	is.NoErr(c.Set("db.port", 5432, true))
+	is.Eq(5432, c.Get("db.port", true))
+	is.False(c.Exists("db.port"))
+}
+
 func TestConfig_GetValue(t *testing.T) {
 	is := assert.New(t)
 
