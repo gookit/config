@@ -12,6 +12,15 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `AddDriver()` kept the aliases of the previous driver when a driver was registered again under
+  the same name, so stale aliases pointed at the new codecs. Mappings still owned by that format
+  are dropped before the new aliases are installed now. #258
+- `AddDriver()` registered a nil decoder or encoder, so a decoder-only driver reported
+  `HasEncoder()` true and `DumpTo` called a nil function (and the reverse). Only available codecs
+  are stored now, and an obsolete entry is cleared on replacement. #257
+- `GetValue()` and `Exists()` skipped path lookup for a key without a dot, so a bracket index on a
+  root array (`items[1]`) was never found. Keys containing `[` use the path parser now, after the
+  literal lookup and the `ParseKey` check. #256
 - `DelDriver()` left the aliases of the removed driver in the alias map, so registering a new
   driver under one of them put it in `DriverNames()` while `HasDecoder`/`HasEncoder` returned false
   and `LoadStrings` could not use it. Aliases that pointed to the removed driver are dropped now.
