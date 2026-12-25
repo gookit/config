@@ -38,7 +38,7 @@ func (c *Config) Exists(key string, findByPath ...bool) (ok bool) {
 	}
 
 	// has sub key? eg. "lang.dir"
-	if strings.IndexByte(key, sep) == -1 {
+	if strings.IndexByte(key, sep) == -1 && !strings.Contains(key, "[") {
 		return
 	}
 
@@ -134,7 +134,7 @@ func (c *Config) GetValue(key string, findByPath ...bool) (value any, ok bool) {
 	}
 
 	// has sub key? eg. "lang.dir"
-	if strings.IndexByte(key, sep) == -1 {
+	if strings.IndexByte(key, sep) == -1 && !strings.Contains(key, "[") {
 		// c.addError(ErrNotFound)
 		return
 	}
