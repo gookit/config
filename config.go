@@ -194,8 +194,16 @@ func (c *Config) AddDriver(driver Driver) {
 	if !slices.Contains(c.driverNames, format) {
 		c.driverNames = append(c.driverNames, format)
 	}
-	c.decoders[format] = driver.GetDecoder()
-	c.encoders[format] = driver.GetEncoder()
+	if decode := driver.GetDecoder(); decode != nil {
+		c.decoders[format] = decode
+	} else {
+		delete(c.decoders, format)
+	}
+	if encode := driver.GetEncoder(); encode != nil {
+		c.encoders[format] = encode
+	} else {
+		delete(c.encoders, format)
+	}
 }
 
 // HasDecoder has decoder
