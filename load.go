@@ -169,7 +169,7 @@ func LoadOSEnvs(nameToKeyMap map[string]string) { dc.LoadOSEnvs(nameToKeyMap) }
 //   - `config_key` allow use key path. eg: `{"DB_USERNAME": "db.username"}`
 func (c *Config) LoadOSEnvs(nameToKeyMap map[string]string) {
 	for name, cfgKey := range nameToKeyMap {
-		if val := os.Getenv(name); val != "" {
+		if val, ok := os.LookupEnv(name); ok {
 			if cfgKey == "" {
 				cfgKey = strings.ToLower(name)
 			}
