@@ -40,6 +40,7 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sync"
 )
@@ -97,8 +98,10 @@ type Config struct {
 	loadedOptional []bool
 	driverNames    []string
 	// driver alias to name map.
-	aliasMap  map[string]string
-	reloading bool
+	aliasMap map[string]string
+	// aliases registered by drivers, alias to name. ClearAll() restores aliasMap from it.
+	driverAliases map[string]string
+	reloading     bool
 
 	// TODO Deprecated decoder and encoder, use driver instead
 	// drivers map[string]Driver
@@ -146,6 +149,8 @@ func NewEmpty(name string, opts ...OptionFn) *Config {
 		encoders: map[string]Encoder{},
 		decoders: map[string]Decoder{},
 		aliasMap: make(map[string]string),
+		// aliases of the added drivers
+		driverAliases: make(map[string]string),
 	}
 
 	return c.WithOptions(opts...)
@@ -185,15 +190,11 @@ func AddDriver(driver Driver) { dc.AddDriver(driver) }
 // AddDriver set a decoder and encoder driver for a format.
 func (c *Config) AddDriver(driver Driver) {
 	format := driver.Name()
-	for alias, target := range c.aliasMap {
-		if target == format {
-			delete(c.aliasMap, alias)
-		}
-	}
-	if len(driver.Aliases()) > 0 {
-		for _, alias := range driver.Aliases() {
-			c.aliasMap[alias] = format
-		}
+	deleteAliasesOf(c.aliasMap, format)
+	deleteAliasesOf(c.driverAliases, format)
+	for _, alias := range driver.Aliases() {
+		c.aliasMap[alias] = format
+		c.driverAliases[alias] = format
 	}
 
 	if !slices.Contains(c.driverNames, format) {
@@ -231,11 +232,8 @@ func (c *Config) DelDriver(format string) {
 	delete(c.decoders, format)
 	delete(c.encoders, format)
 	// A stale alias would hide a new driver registered under that name.
-	for alias, target := range c.aliasMap {
-		if target == format {
-			delete(c.aliasMap, alias)
-		}
-	}
+	deleteAliasesOf(c.aliasMap, format)
+	deleteAliasesOf(c.driverAliases, format)
 
 	// keep DriverNames() in step with the decoders: a removed driver was still
 	// listed, so a caller that picked a name from it could not load the format.
@@ -296,12 +294,18 @@ func Reset() { dc.ClearAll() }
 // ClearAll data and caches
 func ClearAll() { dc.ClearAll() }
 
-// ClearAll data and caches
+// ClearAll data and caches.
+//
+// The aliases added by AddAlias() are removed, the aliases of the added drivers are kept.
 func (c *Config) ClearAll() {
 	c.ClearData()
 	c.ClearCaches()
 
-	c.aliasMap = make(map[string]string)
+	// the drivers are kept, so keep their aliases too. eg: "yml" of the yaml driver
+	c.aliasMap = maps.Clone(c.driverAliases)
+	if c.aliasMap == nil {
+		c.aliasMap = make(map[string]string)
+	}
 	// options
 	c.opts.Readonly = false
 }
