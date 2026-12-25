@@ -465,7 +465,11 @@ func (c *Config) LoadFromDir(dirPath, format string, loFns ...LoadOptFn) (err er
 	err = fsutil.FindInDir(dirPath, func(fPath string, ent fs.DirEntry) error {
 		baseName := ent.Name()
 		if strings.HasSuffix(baseName, extName) {
-			data, err := c.parseSourceToMap(format, fsutil.MustReadFile(fPath))
+			blob, err := os.ReadFile(fPath)
+			if err != nil {
+				return err
+			}
+			data, err := c.parseSourceToMap(format, blob)
 			if err != nil {
 				return err
 			}
