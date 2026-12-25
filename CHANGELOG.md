@@ -12,6 +12,12 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `LoadOSEnvs()` skipped an environment variable with an explicit empty value (`""`), so an old
+  setting stayed in place. It uses `os.LookupEnv` now: an empty override is applied like
+  `LoadOSEnvByFilter` does, and an unset variable is still left untouched. #260
+- `LoadFromDir()` panicked through `MustReadFile` when a matching file could not be read (for
+  example a matching entry removed between enumeration and reading, or a dangling symlink). The
+  filesystem error is returned from the load callback now. #259
 - `AddDriver()` kept the aliases of the previous driver when a driver was registered again under
   the same name, so stale aliases pointed at the new codecs. Mappings still owned by that format
   are dropped before the new aliases are installed now. #258
