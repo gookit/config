@@ -185,6 +185,11 @@ func AddDriver(driver Driver) { dc.AddDriver(driver) }
 // AddDriver set a decoder and encoder driver for a format.
 func (c *Config) AddDriver(driver Driver) {
 	format := driver.Name()
+	for alias, target := range c.aliasMap {
+		if target == format {
+			delete(c.aliasMap, alias)
+		}
+	}
 	if len(driver.Aliases()) > 0 {
 		for _, alias := range driver.Aliases() {
 			c.aliasMap[alias] = format
