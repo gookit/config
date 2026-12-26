@@ -59,6 +59,15 @@ func (c *Config) resolveFormat(f string) string {
 	return f
 }
 
+// deleteAliasesOf delete the aliases that point to the format.
+func deleteAliasesOf(aliases map[string]string, format string) {
+	for alias, target := range aliases {
+		if target == format {
+			delete(aliases, alias)
+		}
+	}
+}
+
 /*************************************************************
  * Deprecated methods
  *************************************************************/
