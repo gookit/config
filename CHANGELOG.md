@@ -12,6 +12,11 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- Overriding a list with one from another format could fail with `cannot override two slices with
+  different type` and stop the merge of the rest of the file: the INI driver returns `[]string`
+  while YAML returns `[]any`, and TOML arrays of tables are `[]map[string]any`. Lists of different
+  types are both converted to `[]any` before the merge now; lists of the same type are untouched and
+  `LoadData` does not change the caller's map. #262
 - `ClearAll()` (and `Reset()`) reset the alias map but kept the drivers, so a driver alias such as
   `yml` no longer resolved and loading failed with `not register decoder for the format: yml`. The
   aliases registered by drivers are recorded separately and restored by `ClearAll()` now; aliases
