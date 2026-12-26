@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -299,7 +300,7 @@ func (c *Config) LoadData(dataSources ...any) (err error) {
 			}
 
 			if sm, ok := ds.(map[string]any); ok {
-				widenTypedMaps(c.data, sm)
+				ds = widenTypedData(c.data, sm)
 			}
 			if err := mergo.Merge(&c.data, ds, c.opts.MergeOptions...); err != nil {
 				return errorx.WithStack(err)
@@ -599,19 +600,28 @@ func (c *Config) loadDataMap(data map[string]any) (err error) {
 	if len(c.data) == 0 {
 		c.data = data
 	} else {
-		widenTypedMaps(c.data, data)
+		data = widenTypedData(c.data, data)
 		// again ... will merge data
 		err = mergo.Merge(&c.data, data, c.opts.MergeOptions...)
 	}
 	return err
 }
 
-// widenTypedMaps converts typed maps in dst (eg: map[string]string) to map[string]any
-// if src has a map[string]any at the same key. mergo panics on such a pair.
-func widenTypedMaps(dst, src map[string]any) {
+// widenTypedData converts values that mergo can't merge because their Go types differ:
+//   - a typed map in dst (eg: map[string]string) becomes a map[string]any if src has a
+//     map[string]any at the same key.
+//   - two lists of different types (eg: []string from ini, []any from yaml) both become []any.
+//
+// dst is updated in place. src can belong to the caller, so an updated copy is returned.
+func widenTypedData(dst, src map[string]any) map[string]any {
+	src = maps.Clone(src)
 	for key, val := range src {
 		srcMap, ok := val.(map[string]any)
 		if !ok {
+			srcList, dstList := reflect.ValueOf(val), reflect.ValueOf(dst[key])
+			if srcList.Kind() == reflect.Slice && dstList.Kind() == reflect.Slice && srcList.Type() != dstList.Type() {
+				src[key], dst[key] = toAnyList(srcList), toAnyList(dstList)
+			}
 			continue
 		}
 
@@ -628,8 +638,17 @@ func widenTypedMaps(dst, src map[string]any) {
 			}
 			dst[key] = dstMap
 		}
-		widenTypedMaps(dstMap, srcMap)
+		src[key] = widenTypedData(dstMap, srcMap)
 	}
+	return src
+}
+
+func toAnyList(rv reflect.Value) []any {
+	list := make([]any, rv.Len())
+	for i := range list {
+		list[i] = rv.Index(i).Interface()
+	}
+	return list
 }
 
 // parse config source code to Config.
