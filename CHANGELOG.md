@@ -12,6 +12,11 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `ClearAll()` (and `Reset()`) reset the alias map but kept the drivers, so a driver alias such as
+  `yml` no longer resolved and loading failed with `not register decoder for the format: yml`. The
+  aliases registered by drivers are recorded separately and restored by `ClearAll()` now; aliases
+  added with `AddAlias()` are still removed, and `AddDriver()`/`DelDriver()` keep the record in step.
+  #261
 - `LoadOSEnvs()` skipped an environment variable with an explicit empty value (`""`), so an old
   setting stayed in place. It uses `os.LookupEnv` now: an empty override is applied like
   `LoadOSEnvByFilter` does, and an unset variable is still left untouched. #260
