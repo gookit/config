@@ -55,7 +55,14 @@ func (c *Config) setValue(key string, val any, sep byte, setByPath []bool) error
 		c.data = make(map[string]any)
 	}
 
-	if strings.IndexByte(key, sep) == -1 {
+	// an existing key wins over a path, like in GetValue. eg: "db.host" from LoadSMap
+	if _, ok := c.data[key]; ok {
+		c.data[key] = val
+		return nil
+	}
+
+	// not a path like "lang.dir" or "items[1]"
+	if strings.IndexByte(key, sep) == -1 && !strings.Contains(key, "[") {
 		c.data[key] = val
 		return nil
 	}
