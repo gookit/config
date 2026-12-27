@@ -35,4 +35,57 @@ func TestMergeTypedMapWithAnyMap(t *testing.T) {
 		_, ok := c.Get("keep").(map[string]string)
 		assert.True(t, ok)
 	})
+
+	t.Run("LoadData with different typed maps", func(t *testing.T) {
+		orig := map[string]string{"env": "dev"}
+		incoming := map[string]int{"tier": 1}
+		data := map[string]any{"labels": incoming}
+
+		c := config.New("merge-diff-typed-maps")
+		assert.NoErr(t, c.Set("labels", orig))
+		assert.NoErr(t, c.Set("keep", map[string]string{"a": "1"}))
+		assert.NoErr(t, c.LoadData(data))
+
+		assert.Eq(t, "dev", c.String("labels.env"))
+		assert.Eq(t, 1, c.Int("labels.tier"))
+		assert.Eq(t, map[string]string{"env": "dev"}, orig)
+		assert.Eq(t, map[string]int{"tier": 1}, incoming)
+		assert.Eq(t, map[string]any{"labels": incoming}, data)
+
+		_, ok := c.Get("keep").(map[string]string)
+		assert.True(t, ok)
+	})
+
+	t.Run("LoadData with same typed map stays typed", func(t *testing.T) {
+		c := config.New("merge-same-typed-map")
+		assert.NoErr(t, c.Set("labels", map[string]string{"env": "dev"}))
+		assert.NoErr(t, c.LoadData(map[string]any{
+			"labels": map[string]string{"team": "core"},
+		}))
+		assert.Eq(t, map[string]string{"env": "dev", "team": "core"}, c.Get("labels"))
+	})
+
+	t.Run("LoadData with nested different typed maps", func(t *testing.T) {
+		c := config.New("merge-nested-diff-typed-maps")
+		assert.NoErr(t, c.LoadData(map[string]any{
+			"outer": map[string]any{"labels": map[string]string{"env": "dev"}},
+			"deep":  map[string]map[string]string{"inner": {"a": "1"}},
+			"mix":   map[string]any{"inner": map[string]int{"n": 1}},
+			"lists": map[string]any{"items": []string{"a"}},
+		}))
+		assert.NoErr(t, c.LoadData(map[string]any{
+			"outer": map[string]any{"labels": map[string]int{"tier": 2}},
+			"deep":  map[string]map[string]int{"inner": {"b": 2}},
+			"mix":   map[string]map[string]string{"inner": {"k": "v"}},
+			"lists": map[string][]any{"items": {"b"}},
+		}))
+
+		assert.Eq(t, "dev", c.String("outer.labels.env"))
+		assert.Eq(t, 2, c.Int("outer.labels.tier"))
+		assert.Eq(t, "1", c.String("deep.inner.a"))
+		assert.Eq(t, 2, c.Int("deep.inner.b"))
+		assert.Eq(t, 1, c.Int("mix.inner.n"))
+		assert.Eq(t, "v", c.String("mix.inner.k"))
+		assert.Eq(t, []string{"b"}, c.Strings("lists.items"))
+	})
 }
