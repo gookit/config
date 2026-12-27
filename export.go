@@ -73,10 +73,13 @@ func (c *Config) MapOnExists(key string, dst any) error {
 //	config.Structure("db", &dbInfo)
 func (c *Config) Structure(key string, dst any) (err error) {
 	var data any
+	locked := false
 	// binding all data on key is empty.
 	if key == "" {
+		c.lock.RLock()
 		// fix: if c.data is nil, don't need to apply map structure
 		if len(c.data) == 0 {
+			c.lock.RUnlock()
 			// init default value by tag: default
 			if c.opts.ParseDefault {
 				err = structs.InitDefaults(dst, func(opt *structs.InitOptions) {
@@ -88,6 +91,7 @@ func (c *Config) Structure(key string, dst any) (err error) {
 		}
 
 		data = c.data
+		locked = true
 	} else {
 		// binding sub-data of the config
 		var ok bool
@@ -103,9 +107,13 @@ func (c *Config) Structure(key string, dst any) (err error) {
 	bindConf.Result = dst
 	decoder, err := mapstructure.NewDecoder(bindConf)
 	if err == nil {
-		if err = decoder.Decode(data); err != nil {
-			return err
-		}
+		err = decoder.Decode(data)
+	}
+	if locked {
+		c.lock.RUnlock()
+	}
+	if err != nil {
+		return err
 	}
 
 	// init default value by tag: default
@@ -142,22 +150,23 @@ func DumpTo(out io.Writer, format string) (int64, error) { return dc.DumpTo(out,
 
 // DumpTo use the format(json,yaml,toml) dump config data to a writer
 func (c *Config) DumpTo(out io.Writer, format string) (n int64, err error) {
-	var ok bool
-	var encoder Encoder
-
+	c.lock.RLock()
 	format = c.resolveFormat(format)
-	if encoder, ok = c.encoders[format]; !ok {
-		err = errors.New("not exists/register encoder for the format: " + format)
-		return
+	encoder, ok := c.encoders[format]
+	if !ok {
+		c.lock.RUnlock()
+		return 0, errors.New("not exists/register encoder for the format: " + format)
 	}
 
 	// is empty
 	if len(c.data) == 0 {
+		c.lock.RUnlock()
 		return
 	}
 
 	// encode data to string
 	encoded, err := encoder(c.data)
+	c.lock.RUnlock()
 	if err != nil {
 		return
 	}
