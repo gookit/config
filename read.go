@@ -110,16 +110,21 @@ func GetValue(key string, findByPath ...bool) (any, bool) {
 //   - ok is true, find value from config
 //   - ok is false, not found or error
 func (c *Config) GetValue(key string, findByPath ...bool) (value any, ok bool) {
-	sep := c.opts.Delimiter
-	if key = formatKey(key, string(sep)); key == "" {
-		c.addError(ErrKeyIsEmpty)
-		return
-	}
-
 	// if not is readonly
 	if !c.opts.Readonly {
 		c.lock.RLock()
 		defer c.lock.RUnlock()
+	}
+
+	return c.lookupValue(key, findByPath...)
+}
+
+// lookupValue requires the caller to hold the read lock unless the config is readonly.
+func (c *Config) lookupValue(key string, findByPath ...bool) (value any, ok bool) {
+	sep := c.opts.Delimiter
+	if key = formatKey(key, string(sep)); key == "" {
+		c.addError(ErrKeyIsEmpty)
+		return
 	}
 
 	// is top key

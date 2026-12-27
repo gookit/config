@@ -11,6 +11,7 @@ func TestConfig_ExportReadLockRace(t *testing.T) {
 	cfg.SetData(map[string]any{
 		"name":  "app",
 		"count": 1,
+		"db":    map[string]any{"count": 1},
 	})
 
 	var wg sync.WaitGroup
@@ -19,7 +20,14 @@ func TestConfig_ExportReadLockRace(t *testing.T) {
 		go func(n int) {
 			defer wg.Done()
 			for j := 0; j < 100; j++ {
-				_ = cfg.Set("count", n*100+j)
+				if err := cfg.Set("count", n*100+j); err != nil {
+					t.Error(err)
+					return
+				}
+				if err := cfg.Set("db.count", n*100+j, true); err != nil {
+					t.Error(err)
+					return
+				}
 			}
 		}(i)
 	}
@@ -34,9 +42,20 @@ func TestConfig_ExportReadLockRace(t *testing.T) {
 			}
 			var buf bytes.Buffer
 			for j := 0; j < 100; j++ {
-				_ = cfg.Structure("", &dst)
+				if err := cfg.Structure("", &dst); err != nil {
+					t.Error(err)
+					return
+				}
+				var db struct{ Count int }
+				if err := cfg.Structure("db", &db); err != nil {
+					t.Error(err)
+					return
+				}
 				buf.Reset()
-				_, _ = cfg.DumpTo(&buf, JSON)
+				if _, err := cfg.DumpTo(&buf, JSON); err != nil {
+					t.Error(err)
+					return
+				}
 			}
 		}()
 	}
