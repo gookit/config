@@ -221,14 +221,9 @@ func (c *Config) getString(key string) (value string, ok bool) {
 		return
 	}
 
-	switch typVal := val.(type) {
-	// from json `int` always is float64
-	case string:
-		value = typVal
-		if c.opts.ParseEnv {
-			value = envutil.ParseEnvValue(value)
-		}
-	default:
+	if rv := reflect.ValueOf(val); c.opts.ParseEnv && rv.Kind() == reflect.String {
+		value = envutil.ParseEnvValue(rv.String())
+	} else {
 		var err error
 		value, err = strutil.AnyToString(val, false)
 		if err != nil {

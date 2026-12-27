@@ -38,6 +38,25 @@ func TestDecodeDefinedStringEnvironment(t *testing.T) {
 	}
 }
 
+func TestStringDefinedStringEnvironment(t *testing.T) {
+	t.Setenv("CONFIG_DEFINED_PORT", "8080")
+	const port = definedStringValue("${CONFIG_DEFINED_PORT}")
+	plain := config.NewEmpty("plain")
+	plain.SetData(map[string]any{"port": port})
+	if got := plain.String("port"); got != string(port) {
+		t.Errorf("String without ParseEnv returned %q, want %q", got, port)
+	}
+
+	c := config.New("defined-string", config.ParseEnv)
+	c.SetData(map[string]any{"port": port})
+	if got := c.String("port"); got != "8080" {
+		t.Errorf("String returned %q, want 8080", got)
+	}
+	if got := c.Int("port"); got != 8080 {
+		t.Errorf("Int returned %d, want 8080", got)
+	}
+}
+
 func TestDecodeDefinedStringDuration(t *testing.T) {
 	t.Setenv("CONFIG_DEFINED_STRING_DURATION", "15s")
 	for _, tc := range []struct {
