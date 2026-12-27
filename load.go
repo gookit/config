@@ -510,15 +510,15 @@ func ReloadFiles() error { return dc.ReloadFiles() }
 
 // ReloadFiles reload config data use loaded files. use on watching loaded files change
 func (c *Config) ReloadFiles() (err error) {
-	files := c.loadedFiles
-	if len(files) == 0 {
-		return
-	}
-
 	// tip: the same lock order as Config.writeAndHook(), but the OnReloadData event is
 	// not fired when the reload is failed.
 	c.hookMu.Lock()
 	defer c.hookMu.Unlock()
+
+	files := c.loadedFiles
+	if len(files) == 0 {
+		return
+	}
 
 	var bakData map[string]any
 	c.lock.Lock()
