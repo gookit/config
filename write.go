@@ -55,9 +55,14 @@ func (c *Config) setValue(key string, val any, sep byte, setByPath []bool) error
 		c.data = make(map[string]any)
 	}
 
+	// a top key. a bracket index on a root array (eg. "items[1]") is set by path below,
+	// unless the key exists as a top key, the same order as GetValue().
 	if strings.IndexByte(key, sep) == -1 {
-		c.data[key] = val
-		return nil
+		_, isTopKey := c.data[key]
+		if isTopKey || !strings.Contains(key, "[") {
+			c.data[key] = val
+			return nil
+		}
 	}
 
 	// disable set by path.
