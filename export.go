@@ -102,10 +102,11 @@ func (c *Config) Structure(key string, dst any) (err error) {
 	// set result struct ptr
 	bindConf.Result = dst
 	decoder, err := mapstructure.NewDecoder(bindConf)
-	if err == nil {
-		if err = decoder.Decode(data); err != nil {
-			return err
-		}
+	if err != nil {
+		return err
+	}
+	if err = decoder.Decode(data); err != nil {
+		return err
 	}
 
 	// init default value by tag: default
