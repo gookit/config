@@ -390,3 +390,16 @@ func TestReloadFilesResetRemovedKeys(t *testing.T) {
 	assert.Eq(t, "app2", c.String("name"))
 	assert.False(t, c.Exists("debug"))
 }
+
+func TestReloadFilesConcurrentClearData(t *testing.T) {
+	c := New("reload-clear")
+	assert.NoErr(t, c.LoadFiles("testdata/json_base.json"))
+
+	done := make(chan error)
+	go func() { done <- c.ReloadFiles() }()
+	c.ClearData()
+	assert.NoErr(t, <-done)
+
+	assert.True(t, c.IsEmpty())
+	assert.Empty(t, c.LoadedFiles())
+}
