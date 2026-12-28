@@ -608,39 +608,48 @@ func (c *Config) loadDataMap(data map[string]any) (err error) {
 }
 
 // widenTypedData converts values that mergo can't merge because their Go types differ:
-//   - a typed map in dst (eg: map[string]string) becomes a map[string]any if src has a
-//     map[string]any at the same key.
+//   - two string-keyed maps of different types (eg: map[string]string and map[string]any,
+//     or map[string]string and map[string]int) become map[string]any before recursing.
 //   - two lists of different types (eg: []string from ini, []any from yaml) both become []any.
 //
 // dst is updated in place. src can belong to the caller, so an updated copy is returned.
 func widenTypedData(dst, src map[string]any) map[string]any {
 	src = maps.Clone(src)
 	for key, val := range src {
-		srcMap, ok := val.(map[string]any)
-		if !ok {
-			srcList, dstList := reflect.ValueOf(val), reflect.ValueOf(dst[key])
-			if srcList.Kind() == reflect.Slice && dstList.Kind() == reflect.Slice && srcList.Type() != dstList.Type() {
-				src[key], dst[key] = toAnyList(srcList), toAnyList(dstList)
-			}
+		dstVal := dst[key]
+		srcRv, dstRv := reflect.ValueOf(val), reflect.ValueOf(dstVal)
+		if srcRv.Kind() == reflect.Slice && dstRv.Kind() == reflect.Slice && srcRv.Type() != dstRv.Type() {
+			src[key], dst[key] = toAnyList(srcRv), toAnyList(dstRv)
 			continue
 		}
 
-		dstMap, ok := dst[key].(map[string]any)
-		if !ok {
-			rv := reflect.ValueOf(dst[key])
-			if rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
+		srcMap, srcIsAny := val.(map[string]any)
+		dstMap, dstIsAny := dstVal.(map[string]any)
+		if !srcIsAny || !dstIsAny {
+			if srcRv.Kind() != reflect.Map || dstRv.Kind() != reflect.Map ||
+				srcRv.Type().Key().Kind() != reflect.String || dstRv.Type().Key().Kind() != reflect.String ||
+				srcRv.Type() == dstRv.Type() {
 				continue
 			}
-
-			dstMap = make(map[string]any, rv.Len())
-			for iter := rv.MapRange(); iter.Next(); {
-				dstMap[iter.Key().String()] = iter.Value().Interface()
+			if !srcIsAny {
+				srcMap = toAnyMap(srcRv)
 			}
-			dst[key] = dstMap
+			if !dstIsAny {
+				dstMap = toAnyMap(dstRv)
+				dst[key] = dstMap
+			}
 		}
 		src[key] = widenTypedData(dstMap, srcMap)
 	}
 	return src
+}
+
+func toAnyMap(rv reflect.Value) map[string]any {
+	mp := make(map[string]any, rv.Len())
+	for iter := rv.MapRange(); iter.Next(); {
+		mp[iter.Key().String()] = iter.Value().Interface()
+	}
+	return mp
 }
 
 func toAnyList(rv reflect.Value) []any {
