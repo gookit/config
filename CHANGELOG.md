@@ -12,6 +12,25 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- Merging a string-keyed map with a map of another value type at the same key (`map[string]string`
+  and `map[string]int`) panicked in `reflect.Value.SetMapIndex`. Maps of different string-keyed types
+  are converted to `map[string]any` before their entries are merged now; maps of the same concrete
+  type stay typed and `LoadData` leaves the caller's map untouched. #269
+- With `ParseEnv` enabled, a value of a defined string type (`type Port string`) was expanded by
+  `Decode` but not by `String` or `Int`. `getString` checks the underlying string kind before
+  expansion now, like the decode hook. #268
+- `Structure` and `DumpTo` read the config data without the read lock, racing with `Set`/`SetData`.
+  They hold `c.lock.RLock()` while reading and decoding/encoding now, and `Structure` returns the
+  `mapstructure.NewDecoder` error immediately instead of letting `InitDefaults` overwrite it
+  (`ParseDefault`). #267 #266
+- `Set` wrote an index on a root list (`items[1]`) as a literal key while `Get` resolved it to the
+  array element, and wrote a new nested map for a key that holds the delimiter (`db.host` from
+  `LoadSMap`) while `Get` read the exact key. `Set` checks the exact key first and sets an existing
+  root bracket index by path now, like `GetValue`; `setByPath=false` still writes the literal key.
+  #264 #265
+- `ReloadFiles` read `loadedFiles` before taking `hookMu`, so it could race with `ClearData` or keep
+  an old file list after the format and optional-file slices were cleared. The read and empty check
+  are under `hookMu` now. #263
 - Overriding a list with one from another format could fail with `cannot override two slices with
   different type` and stop the merge of the rest of the file: the INI driver returns `[]string`
   while YAML returns `[]any`, and TOML arrays of tables are `[]map[string]any`. Lists of different
