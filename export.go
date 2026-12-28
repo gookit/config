@@ -72,40 +72,8 @@ func (c *Config) MapOnExists(key string, dst any) error {
 //	dbInfo := Db{}
 //	config.Structure("db", &dbInfo)
 func (c *Config) Structure(key string, dst any) (err error) {
-	var data any
-	// binding all data on key is empty.
-	if key == "" {
-		// fix: if c.data is nil, don't need to apply map structure
-		if len(c.data) == 0 {
-			// init default value by tag: default
-			if c.opts.ParseDefault {
-				err = structs.InitDefaults(dst, func(opt *structs.InitOptions) {
-					opt.ParseEnv = c.opts.ParseEnv
-					opt.ParseTime = c.opts.ParseTime // add ParseTime support on parse default value
-				})
-			}
-			return
-		}
-
-		data = c.data
-	} else {
-		// binding sub-data of the config
-		var ok bool
-		data, ok = c.GetValue(key)
-		if !ok {
-			return ErrNotFound
-		}
-	}
-
-	// map structure from data
-	bindConf := c.opts.makeDecoderConfig()
-	// set result struct ptr
-	bindConf.Result = dst
-	decoder, err := mapstructure.NewDecoder(bindConf)
-	if err == nil {
-		if err = decoder.Decode(data); err != nil {
-			return err
-		}
+	if err = c.decodeStructure(key, dst); err != nil {
+		return err
 	}
 
 	// init default value by tag: default
@@ -116,6 +84,33 @@ func (c *Config) Structure(key string, dst any) (err error) {
 		})
 	}
 	return err
+}
+
+// Keep nested maps protected until the decoder has finished reading them.
+func (c *Config) decodeStructure(key string, dst any) error {
+	c.lock.RLock()
+	defer c.lock.RUnlock()
+
+	var data any = c.data
+	if key == "" {
+		if len(c.data) == 0 {
+			return nil
+		}
+	} else {
+		var ok bool
+		data, ok = c.lookupValue(key)
+		if !ok {
+			return ErrNotFound
+		}
+	}
+
+	bindConf := c.opts.makeDecoderConfig()
+	bindConf.Result = dst
+	decoder, err := mapstructure.NewDecoder(bindConf)
+	if err != nil {
+		return err
+	}
+	return decoder.Decode(data)
 }
 
 // ToJSON string, will ignore error
@@ -142,29 +137,28 @@ func DumpTo(out io.Writer, format string) (int64, error) { return dc.DumpTo(out,
 
 // DumpTo use the format(json,yaml,toml) dump config data to a writer
 func (c *Config) DumpTo(out io.Writer, format string) (n int64, err error) {
-	var ok bool
-	var encoder Encoder
-
-	format = c.resolveFormat(format)
-	if encoder, ok = c.encoders[format]; !ok {
-		err = errors.New("not exists/register encoder for the format: " + format)
-		return
+	encoded, empty, err := c.encodeData(format)
+	if err != nil || empty {
+		return 0, err
 	}
-
-	// is empty
-	if len(c.data) == 0 {
-		return
-	}
-
-	// encode data to string
-	encoded, err := encoder(c.data)
-	if err != nil {
-		return
-	}
-
-	// write content to out
 	num, err := fmt.Fprintln(out, string(encoded))
 	return int64(num), err
+}
+
+func (c *Config) encodeData(format string) ([]byte, bool, error) {
+	c.lock.RLock()
+	defer c.lock.RUnlock()
+
+	format = c.resolveFormat(format)
+	encoder, ok := c.encoders[format]
+	if !ok {
+		return nil, false, errors.New("not exists/register encoder for the format: " + format)
+	}
+	if len(c.data) == 0 {
+		return nil, true, nil
+	}
+	encoded, err := encoder(c.data)
+	return encoded, false, err
 }
 
 // DumpToFile use the format(json,yaml,toml) dump config data to a writer
