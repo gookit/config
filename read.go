@@ -65,12 +65,11 @@ func Sub(key string) map[string]any { return dc.Sub(key) }
 
 // Sub get a map config data by key
 //
-// Note: will don't apply any options, like ParseEnv
+// Note: will don't apply any options, like ParseEnv. A map of another type, eg. a
+// map[string]string from Set, is returned as a converted copy.
 func (c *Config) Sub(key string) map[string]any {
 	if mp, ok := c.GetValue(key); ok {
-		if mmp, ok := mp.(map[string]any); ok {
-			return mmp
-		}
+		return maputil.ToAnyMap(mp)
 	}
 	return nil
 }
@@ -690,12 +689,10 @@ func SubDataMap(key string) maputil.Map { return dc.SubDataMap(key) }
 
 // SubDataMap get sub config data as maputil.Map
 //
-// TIP: will not enable parse Env and more
+// TIP: will not enable parse Env and more. A map of another type is converted, see Sub.
 func (c *Config) SubDataMap(key string) maputil.Map {
-	if mp, ok := c.GetValue(key); ok {
-		if mmp, ok := mp.(map[string]any); ok {
-			return mmp
-		}
+	if mp := c.Sub(key); mp != nil {
+		return mp
 	}
 
 	// keep is not nil
