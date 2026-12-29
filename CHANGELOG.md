@@ -12,6 +12,14 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `Sub` and `SubDataMap` returned an empty result for a map other than `map[string]any`
+  (`map[string]string`, `map[string]int`, `map[any]any`) although other getters could read it. They
+  convert the map with `maputil.ToAnyMap` now; a `map[string]any` is still returned directly and a
+  non-map value still gives an empty result. #271
+- `LoadFlags` cut off a flag description containing a colon (`env:set the run env: dev or prod`
+  showed only ` dev or prod`), because the text before the second colon was taken for a type. A
+  description with spaces and a colon is kept whole now; the `age:int:set the age` form is unchanged.
+  #270
 - Merging a string-keyed map with a map of another value type at the same key (`map[string]string`
   and `map[string]int`) panicked in `reflect.Value.SetMapIndex`. Maps of different string-keyed types
   are converted to `map[string]any` before their entries are merged now; maps of the same concrete
