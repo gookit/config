@@ -12,6 +12,14 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `LoadData` kept the nested maps and slices of the caller, so changing the config later (`Set` or
+  loading more data) also changed the caller's map and every other config that loaded it. The data
+  now has its nested maps and lists copied before widening/merging; `map[string]string` loads and
+  `SetData` are unchanged. #273
+- `LoadFromDir` passed directory entries to its callback and tried to `os.ReadFile` a subdirectory
+  whose name matched the extension (`archive.json/`), failing with `is a directory` and skipping the
+  other files. Directories are skipped now; read errors for matching files, including dangling
+  symlinks, still propagate. #272
 - `Sub` and `SubDataMap` returned an empty result for a map other than `map[string]any`
   (`map[string]string`, `map[string]int`, `map[any]any`) although other getters could read it. They
   convert the map with `maputil.ToAnyMap` now; a `map[string]any` is still returned directly and a
