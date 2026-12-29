@@ -465,7 +465,7 @@ func (c *Config) LoadFromDir(dirPath, format string, loFns ...LoadOptFn) (err er
 
 	err = fsutil.FindInDir(dirPath, func(fPath string, ent fs.DirEntry) error {
 		baseName := ent.Name()
-		if strings.HasSuffix(baseName, extName) {
+		if !ent.IsDir() && strings.HasSuffix(baseName, extName) {
 			blob, err := os.ReadFile(fPath)
 			if err != nil {
 				return err
