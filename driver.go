@@ -121,6 +121,7 @@ type jsonDriver struct {
 	// ClearComments before parse JSON string.
 	ClearComments bool
 	// MarshalIndent if not empty, will use json.MarshalIndent for encode data.
+	// If empty, the value of JSONMarshalIndent is used.
 	MarshalIndent string
 }
 
@@ -150,8 +151,13 @@ func (d *jsonDriver) GetDecoder() Decoder {
 
 // Encode for the driver
 func (d *jsonDriver) Encode(v any) (out []byte, err error) {
-	if len(d.MarshalIndent) > 0 {
-		return json.MarshalIndent(v, "", d.MarshalIndent)
+	indent := d.MarshalIndent
+	if indent == "" {
+		indent = JSONMarshalIndent
+	}
+
+	if indent != "" {
+		return json.MarshalIndent(v, "", indent)
 	}
 	return json.Marshal(v)
 }

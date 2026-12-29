@@ -462,6 +462,26 @@ func TestSaveFileOnSet(t *testing.T) {
 	is.Eq("new-value", c.Get("new-key"))
 }
 
+func TestJSONMarshalIndent(t *testing.T) {
+	is := assert.New(t)
+	old := JSONMarshalIndent
+	defer func() {
+		JSONMarshalIndent = old
+		JSONDriver.MarshalIndent = ""
+	}()
+
+	c := New("test")
+	is.NoErr(c.LoadData(map[string]any{"key1": 2}))
+	is.Eq("{\"key1\":2}\n", c.ToJSON())
+
+	JSONMarshalIndent = "  "
+	is.Eq("{\n  \"key1\": 2\n}\n", c.ToJSON())
+
+	// JSONDriver.MarshalIndent takes precedence
+	JSONDriver.MarshalIndent = "    "
+	is.Eq("{\n    \"key1\": 2\n}\n", c.ToJSON())
+}
+
 func TestMapStringStringParseEnv(t *testing.T) {
 	is := assert.New(t)
 	c := New("test")

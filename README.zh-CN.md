@@ -362,10 +362,10 @@ ioutil.WriteFile("my-config.json", buf.Bytes(), 0755)
 
 **示例:导出格式化的JSON**
 
-可以设置默认变量 `JSONMarshalIndent` 的值 或 自定义新的 JSON 驱动程序。
+可以设置 `JSONDriver.MarshalIndent` 的值 或 自定义新的 JSON 驱动程序。已弃用的变量 `JSONMarshalIndent` 仍然有效。
 
 ```go
-config.JSONMarshalIndent = "    "
+config.JSONDriver.MarshalIndent = "    "
 ```
 
 **示例:导出为YAML文件**
