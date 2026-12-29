@@ -164,7 +164,11 @@ func parseVarNameAndType(key string) (string, string, string) {
 
 		// if type is not valid and has multi words, as desc message.
 		if _, ok := validTypes[typ]; !ok {
-			if desc == "" && strings.ContainsRune(typ, ' ') {
+			if strings.ContainsRune(typ, ' ') {
+				// the desc message can contain a colon too
+				if len(list) == 3 {
+					typ += ":" + desc
+				}
 				desc = typ
 			}
 			typ = "string"
