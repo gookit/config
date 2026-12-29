@@ -3,6 +3,7 @@ package config
 import (
 	"flag"
 	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"strings"
@@ -342,6 +343,16 @@ func TestLoadFromDir(t *testing.T) {
 	assert.NotNil(t, dl)
 	assert.IsKind(t, reflect.Slice, dl)
 	ClearAll()
+}
+
+func TestLoadFromDirSkipsDirectories(t *testing.T) {
+	dir := t.TempDir()
+	assert.NoErr(t, os.Mkdir(filepath.Join(dir, "archive.json"), 0700))
+	assert.NoErr(t, os.WriteFile(filepath.Join(dir, "app.json"), []byte(`{"env":"dev"}`), 0600))
+
+	c := New("dir")
+	assert.NoErr(t, c.LoadFromDir(dir, JSON))
+	assert.Eq(t, "dev", c.String("app.env"))
 }
 
 func TestReloadFiles(t *testing.T) {
