@@ -300,7 +300,7 @@ func (c *Config) LoadData(dataSources ...any) (err error) {
 			}
 
 			if sm, ok := ds.(map[string]any); ok {
-				ds = widenTypedData(c.data, sm)
+				ds = widenTypedData(c.data, cloneData(sm))
 			}
 			if err := mergo.Merge(&c.data, ds, c.opts.MergeOptions...); err != nil {
 				return errorx.WithStack(err)
@@ -642,6 +642,40 @@ func widenTypedData(dst, src map[string]any) map[string]any {
 		src[key] = widenTypedData(dstMap, srcMap)
 	}
 	return src
+}
+
+// cloneData copies the data with all nested maps and lists, so that a later change
+// of the config, by Set or by loading more data, does not reach the data of the caller.
+func cloneData(data map[string]any) map[string]any {
+	return cloneValue(reflect.ValueOf(data)).Interface().(map[string]any)
+}
+
+func cloneValue(rv reflect.Value) reflect.Value {
+	switch rv.Kind() {
+	case reflect.Interface:
+		if !rv.IsNil() {
+			return cloneValue(rv.Elem())
+		}
+	case reflect.Map:
+		if rv.IsNil() {
+			return rv
+		}
+		mp := reflect.MakeMapWithSize(rv.Type(), rv.Len())
+		for iter := rv.MapRange(); iter.Next(); {
+			mp.SetMapIndex(iter.Key(), cloneValue(iter.Value()))
+		}
+		return mp
+	case reflect.Slice:
+		if rv.IsNil() {
+			return rv
+		}
+		list := reflect.MakeSlice(rv.Type(), rv.Len(), rv.Len())
+		for i := 0; i < rv.Len(); i++ {
+			list.Index(i).Set(cloneValue(rv.Index(i)))
+		}
+		return list
+	}
+	return rv
 }
 
 func toAnyMap(rv reflect.Value) map[string]any {
