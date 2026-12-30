@@ -202,7 +202,7 @@ func MustString(key string) string { return dc.MustString(key) }
 // MustString get a string by key, will panic on empty or not exists
 func (c *Config) MustString(key string) string {
 	value, ok := c.getString(key)
-	if !ok {
+	if !ok || value == "" {
 		panic("config: string value not found, key: " + key)
 	}
 	return value

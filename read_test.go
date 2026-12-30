@@ -402,6 +402,36 @@ func TestString(t *testing.T) {
 	ClearAll()
 }
 
+func TestMustStringEmptyValue(t *testing.T) {
+	t.Setenv("CONFIG_MUST_STRING_EMPTY", "")
+	for _, cache := range []bool{false, true} {
+		name := "uncached"
+		if cache {
+			name = "cached"
+		}
+		t.Run(name, func(t *testing.T) {
+			c := New("must-string", ParseEnv, func(opts *Options) {
+				opts.EnableCache = cache
+			})
+			c.SetData(map[string]any{
+				"empty": "",
+				"env":   "${CONFIG_MUST_STRING_EMPTY}",
+				"text":  "configured",
+				"zero":  0,
+			})
+			for _, key := range []string{"empty", "env", "missing"} {
+				// Read twice to cover an empty value already stored in the cache.
+				for attempt := 0; attempt < 2; attempt++ {
+					assert.Panics(t, func() { c.MustString(key) })
+				}
+			}
+			assert.Eq(t, "configured", c.MustString("text"))
+			assert.Eq(t, "0", c.MustString("zero"))
+			assert.Eq(t, "", c.String("empty"))
+		})
+	}
+}
+
 func TestBool(t *testing.T) {
 	is := assert.New(t)
 	ClearAll()
