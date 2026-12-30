@@ -3,6 +3,7 @@ package yaml
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/gookit/config/v2"
@@ -165,4 +166,54 @@ command: ${ APP_COMMAND | app:run }
 	})
 	is.Eq("", config.Getenv("APP_COMMAND"))
 	is.Eq("app:run", c.String("command"))
+}
+
+// Numbers loaded from JSON are float64. They must still be numbers after dumping them as YAML.
+func TestDumpFloat(t *testing.T) {
+	is := assert.New(t)
+
+	src := config.New("src")
+	src.AddDriver(Driver)
+	is.NoErr(src.LoadStrings(config.JSON, `{
+"limit": 1000000, "id": 12345678, "port": 80, "ratio": 1.5, "neg": -3000000, "tiny": 1e-7, "huge": 1e+30,
+"list": [2000000], "sub": {"size": 5000000}
+}`))
+
+	var buf bytes.Buffer
+	_, err := src.DumpTo(&buf, config.Yaml)
+	is.NoErr(err)
+
+	dst := config.New("dst")
+	dst.AddDriver(Driver)
+	is.NoErr(dst.LoadStrings(config.Yaml, buf.String()))
+
+	is.Eq(1000000, dst.Int("limit"))
+	is.Eq(-3000000, dst.Int("neg"))
+	is.Eq(5000000, dst.Int("sub.size"))
+	is.NoErr(dst.Error())
+	is.Eq(src.Data(), dst.Data())
+}
+
+func TestEncoder_float(t *testing.T) {
+	tests := []struct {
+		value any
+		want  string
+	}{
+		{0.0, "0.0"},
+		{80.0, "80.0"},
+		{-1.25, "-1.25"},
+		{1e6, "1000000.0"},
+		{float32(1e6), "1000000.0"},
+		{float32(0.1), "0.1"},
+		{1e-7, "1.0e-07"},
+		{2.5e21, "2.5e+21"},
+		{math.Inf(1), ".inf"},
+		{math.Inf(-1), "-.inf"},
+		{math.NaN(), ".nan"},
+	}
+	for _, tt := range tests {
+		out, err := Encoder(map[string]any{"v": tt.value})
+		assert.NoErr(t, err)
+		assert.Eq(t, "v: "+tt.want+"\n", string(out))
+	}
 }
