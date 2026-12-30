@@ -369,10 +369,10 @@ ioutil.WriteFile("my-config.json", buf.Bytes(), 0755)
 
 **Dump pretty JSON**
 
-You can set the default var `JSONMarshalIndent` or custom a new JSON driver. 
+You can set `JSONDriver.MarshalIndent` or custom a new JSON driver. The deprecated var `JSONMarshalIndent` also works.
 
 ```go
-config.JSONMarshalIndent = "    "
+config.JSONDriver.MarshalIndent = "    "
 ```
 
 **Dump to YAML file**
