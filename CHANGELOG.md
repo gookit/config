@@ -12,6 +12,9 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `MustString` panicked only for a missing key; an existing empty string (`""` or an env var with an empty value) was returned. It now panics on an empty value too. #277
+- YAML encoding wrote large and small floats in exponent form without a point (`1e+06`), which YAML reads back as a string. Floats are written with a decimal point (or as `.nan`/`.inf`) now. #276
+- `JSONDriver.MarshalIndent` did not apply to the default JSON driver, so setting it had no effect. `Encode` falls back to the deprecated `JSONMarshalIndent` when it is empty; both READMEs are updated. #274
 - `LoadData` kept the nested maps and slices of the caller, so changing the config later (`Set` or
   loading more data) also changed the caller's map and every other config that loaded it. The data
   now has its nested maps and lists copied before widening/merging; `map[string]string` loads and
