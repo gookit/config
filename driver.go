@@ -1,7 +1,11 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
+	"math"
+	"slices"
+	"strconv"
 
 	"github.com/gookit/goutil/jsonutil"
 )
@@ -135,13 +139,89 @@ func (d *jsonDriver) Aliases() []string {
 	return nil
 }
 
-// Decode for the driver
+// Decode for the driver.
+//
+// Numbers are decoded to float64. In a map[string]any, integers from 2^53 on are decoded
+// to int64 or uint64 when they fit, because a float64 would round them.
 func (d *jsonDriver) Decode(data []byte, v any) error {
 	if d.ClearComments {
-		str := jsonutil.StripComments(string(data))
-		return json.Unmarshal([]byte(str), v)
+		data = []byte(jsonutil.StripComments(string(data)))
 	}
-	return json.Unmarshal(data, v)
+	if err := json.Unmarshal(data, v); err != nil {
+		return err
+	}
+
+	if mp, ok := v.(*map[string]any); ok && hasLargeNumber(*mp) {
+		return restoreLargeInts(data, *mp)
+	}
+	return nil
+}
+
+// maxSafeInt is the first integer from which a float64 can't hold every integer: 2^53.
+const maxSafeInt = 1 << 53
+
+// hasLargeNumber reports whether the decoded JSON value contains a number that may have
+// been an integer rounded by the conversion to float64.
+func hasLargeNumber(val any) bool {
+	switch tv := val.(type) {
+	case float64:
+		return math.Abs(tv) >= maxSafeInt
+	case map[string]any:
+		for _, v := range tv {
+			if hasLargeNumber(v) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(tv, hasLargeNumber)
+	}
+	return false
+}
+
+// restoreLargeInts decodes the data again and replaces the large integers in mp, which
+// are rounded as float64, with their exact int64 or uint64 value.
+func restoreLargeInts(data []byte, mp map[string]any) error {
+	var exact map[string]any
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if err := dec.Decode(&exact); err != nil {
+		return err
+	}
+
+	for key, val := range exact {
+		mp[key] = exactInts(mp[key], val)
+	}
+	return nil
+}
+
+// exactInts returns val with its large integers replaced. exact is the same JSON value,
+// decoded with json.Number.
+func exactInts(val, exact any) any {
+	switch tv := exact.(type) {
+	case json.Number:
+		if f, ok := val.(float64); !ok || math.Abs(f) < maxSafeInt {
+			return val
+		}
+		if i64, err := strconv.ParseInt(tv.String(), 10, 64); err == nil {
+			return i64
+		}
+		if u64, err := strconv.ParseUint(tv.String(), 10, 64); err == nil {
+			return u64
+		}
+	case map[string]any:
+		if mp, ok := val.(map[string]any); ok {
+			for key, sub := range tv {
+				mp[key] = exactInts(mp[key], sub)
+			}
+		}
+	case []any:
+		if list, ok := val.([]any); ok {
+			for i, sub := range tv {
+				list[i] = exactInts(list[i], sub)
+			}
+		}
+	}
+	return val
 }
 
 // GetDecoder for the driver
