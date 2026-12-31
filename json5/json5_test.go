@@ -2,6 +2,7 @@ package json5_test
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/gookit/config/v2"
@@ -109,4 +110,35 @@ func TestEncode2JSON5(t *testing.T) {
 	is.NoErr(err)
 	s := string(bs)
 	is.StrContains(s, `  "name": "app"`)
+}
+
+func TestDecoder_largeIntegers(t *testing.T) {
+	c := config.New("test")
+	c.AddDriver(json5.Driver)
+	err := c.LoadStrings(json5.Driver.Name(), `{
+	// a comment
+	"id": 9007199254740993,
+	"neg": -9007199254740993,
+	"max": 18446744073709551615,
+	"float": 1e18,
+	"num": 12,
+	"list": [1, {"id": 123456789012345679}],
+	hex: 0x20000000000001,
+	plus: +9007199254740993,
+	inf: Infinity,
+}`)
+	assert.NoErr(t, err)
+
+	assert.Eq(t, int64(9007199254740993), c.Get("id"))
+	assert.Eq(t, int64(-9007199254740993), c.Get("neg"))
+	assert.Eq(t, uint64(math.MaxUint64), c.Get("max"))
+	assert.Eq(t, int64(123456789012345679), c.Get("list.1.id"))
+	assert.Eq(t, int64(9007199254740993), c.Get("hex"))
+	assert.Eq(t, int64(9007199254740993), c.Get("plus"))
+
+	// other numbers are still float64
+	assert.Eq(t, 1e18, c.Get("float"))
+	assert.Eq(t, float64(12), c.Get("num"))
+	assert.Eq(t, float64(1), c.Get("list.0"))
+	assert.True(t, math.IsInf(c.Get("inf").(float64), 1))
 }
