@@ -12,6 +12,7 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- JSON decoding to `map[string]any` converted every number to `float64`, so integers from 2^53 on were rounded (`9007199254740993` became `9007199254740992`). Large integers are decoded to `int64`/`uint64` when they fit now; other numbers stay `float64`. #278
 - `MustString` panicked only for a missing key; an existing empty string (`""` or an env var with an empty value) was returned. It now panics on an empty value too. #277
 - YAML encoding wrote large and small floats in exponent form without a point (`1e+06`), which YAML reads back as a string. Floats are written with a decimal point (or as `.nan`/`.inf`) now. #276
 - `JSONDriver.MarshalIndent` did not apply to the default JSON driver, so setting it had no effect. `Encode` falls back to the deprecated `JSONMarshalIndent` when it is empty; both READMEs are updated. #274
