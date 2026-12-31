@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"maps"
 	"math"
 	"reflect"
@@ -586,7 +587,23 @@ func (c *Config) parseEnvValue(value any) any {
 }
 
 func (c *Config) parseEnvString(value any) string {
-	return strutil.MustString(c.parseEnvValue(value))
+	return strutil.MustString(c.parseStringElement(value))
+}
+
+// parseStringElement treats a defined string like a string, while leaving
+// types with custom string conversion to the existing converter.
+func (c *Config) parseStringElement(value any) any {
+	switch value.(type) {
+	case string:
+		return c.parseEnvValue(value)
+	case fmt.Stringer, error:
+		return value
+	}
+
+	if rv := reflect.ValueOf(value); rv.Kind() == reflect.String {
+		return c.parseEnvValue(rv.String())
+	}
+	return value
 }
 
 // StringsBySplit get []string by split a string value.
@@ -641,16 +658,7 @@ func (c *Config) StringMap(key string) (mp map[string]string) {
 		mp = make(map[string]string, len(typeData))
 
 		for k, v := range typeData {
-			switch tv := v.(type) {
-			case string:
-				if c.opts.ParseEnv {
-					mp[k] = envutil.ParseEnvValue(tv)
-				} else {
-					mp[k] = tv
-				}
-			default:
-				mp[k] = strutil.QuietString(v)
-			}
+			mp[k] = strutil.QuietString(c.parseStringElement(v))
 		}
 	case map[any]any: // decode from yaml v2
 		mp = make(map[string]string, len(typeData))
@@ -658,16 +666,7 @@ func (c *Config) StringMap(key string) (mp map[string]string) {
 		for k, v := range typeData {
 			sk := strutil.QuietString(k)
 
-			switch typVal := v.(type) {
-			case string:
-				if c.opts.ParseEnv {
-					mp[sk] = envutil.ParseEnvValue(typVal)
-				} else {
-					mp[sk] = typVal
-				}
-			default:
-				mp[sk] = strutil.QuietString(v)
-			}
+			mp[sk] = strutil.QuietString(c.parseStringElement(v))
 		}
 	default:
 		c.addErrorf("value cannot be convert to map[string]string, key is %q", key)
