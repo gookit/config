@@ -31,7 +31,13 @@ func TestDecodeStandardDurationForms(t *testing.T) {
 }
 
 func TestDecodeDurationKeepsExtendedUnits(t *testing.T) {
-	for value, want := range map[string]time.Duration{"1day": 24 * time.Hour, "-1day": -24 * time.Hour, "1hour": time.Hour} {
+	for value, want := range map[string]time.Duration{
+		"1day":         24 * time.Hour,
+		"-1day":        -24 * time.Hour,
+		"+1day":        24 * time.Hour,
+		"+1week2hours": 170 * time.Hour,
+		"1hour":        time.Hour,
+	} {
 		t.Run(value, func(t *testing.T) {
 			c := config.New("duration", config.ParseTime)
 			c.SetData(map[string]any{"timeout": value})

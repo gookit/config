@@ -35,6 +35,12 @@ func ValDecodeHookFunc(parseEnv, parseTime bool) mapstructure.DecodeHookFunc {
 			if duration, err := time.ParseDuration(str); err == nil {
 				return duration, nil
 			}
+			// The extended duration parser accepts a minus sign but not a plus.
+			if str[0] == '+' && str[1] >= '0' && str[1] <= '9' {
+				if parsed, err := reflects.ToTimeOrDuration(str[1:], t); err == nil {
+					return parsed, nil
+				}
+			}
 		}
 
 		// feat: support parse time or duration string. eg: 10s
