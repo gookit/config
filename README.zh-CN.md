@@ -253,13 +253,12 @@ config.String("app_name") // "config"
 - `name` 可以是 key path 格式。 eg: `db.username`, input: `--db.username=someone` 值将会映射到 `db` 配置的 `username`
 
 ```go
-// 'debug' flag is bool type
-config.LoadFlags([]string{"env", "debug:bool"})
-// can with flag desc message
-config.LoadFlags([]string{"env:set the run env"})
-config.LoadFlags([]string{"debug:bool:set debug mode"})
-// can set value to map key. eg: myapp --map1.sub-key=val
-config.LoadFlags([]string{"map1.sub-key"})
+// LoadFlags parses the command line immediately. Define all flags in one call.
+config.LoadFlags([]string{
+	"env:set the run env",
+	"debug:bool:set debug mode",
+	"map1.sub-key", // --map1.sub-key=val
+})
 ```
 
 Examples:
