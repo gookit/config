@@ -68,7 +68,11 @@ func Sub(key string) map[string]any { return dc.Sub(key) }
 // Note: will don't apply any options, like ParseEnv. A map of another type, eg. a
 // map[string]string from Set, is returned as a converted copy.
 func (c *Config) Sub(key string) map[string]any {
-	if mp, ok := c.GetValue(key); ok {
+	if !c.opts.Readonly {
+		c.lock.RLock()
+		defer c.lock.RUnlock()
+	}
+	if mp, ok := c.lookupValue(key); ok {
 		return maputil.ToAnyMap(mp)
 	}
 	return nil
@@ -421,7 +425,11 @@ func Ints(key string) []int { return dc.Ints(key) }
 // Note: when ParseEnv is enabled, a string elem is parsed by ParseEnvValue before
 // the conversion, so a "${PORT}" elem reads the env value.
 func (c *Config) Ints(key string) (arr []int) {
-	rawVal, ok := c.GetValue(key)
+	if !c.opts.Readonly {
+		c.lock.RLock()
+		defer c.lock.RUnlock()
+	}
+	rawVal, ok := c.lookupValue(key)
 	if !ok {
 		return
 	}
@@ -466,7 +474,11 @@ func IntMap(key string) map[string]int { return dc.IntMap(key) }
 // Note: when ParseEnv is enabled, a string value is parsed by ParseEnvValue before
 // the conversion, so a "${PORT}" value reads the env value.
 func (c *Config) IntMap(key string) (mp map[string]int) {
-	rawVal, ok := c.GetValue(key)
+	if !c.opts.Readonly {
+		c.lock.RLock()
+		defer c.lock.RUnlock()
+	}
+	rawVal, ok := c.lookupValue(key)
 	if !ok {
 		return
 	}
@@ -541,7 +553,11 @@ func (c *Config) Strings(key string) (arr []string) {
 		gen = c.cacheGeneration()
 	}
 
-	rawVal, ok := c.GetValue(key)
+	if !c.opts.Readonly {
+		c.lock.RLock()
+		defer c.lock.RUnlock()
+	}
+	rawVal, ok := c.lookupValue(key)
 	if !ok {
 		return
 	}
@@ -623,7 +639,11 @@ func (c *Config) StringMap(key string) (mp map[string]string) {
 		gen = c.cacheGeneration()
 	}
 
-	rawVal, ok := c.GetValue(key)
+	if !c.opts.Readonly {
+		c.lock.RLock()
+		defer c.lock.RUnlock()
+	}
+	rawVal, ok := c.lookupValue(key)
 	if !ok {
 		return
 	}
