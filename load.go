@@ -152,8 +152,11 @@ func LoadOSEnv(keys []string, keyToLower bool) { dc.LoadOSEnv(keys, keyToLower) 
 // Deprecated: please use Config.LoadOSEnvs()
 func (c *Config) LoadOSEnv(keys []string, keyToLower bool) {
 	for _, key := range keys {
-		// NOTICE: if is Windows os, os.Getenv() Key is not case-sensitive
-		val := os.Getenv(key)
+		// NOTICE: if is Windows os, os.LookupEnv() Key is not case-sensitive
+		val, ok := os.LookupEnv(key)
+		if !ok {
+			continue
+		}
 		if keyToLower {
 			key = strings.ToLower(key)
 		}
