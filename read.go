@@ -556,8 +556,11 @@ func (c *Config) Strings(key string) (arr []string) {
 			}
 		}
 	case []any:
-		for _, v := range typeData {
-			arr = append(arr, c.parseEnvString(v))
+		if len(typeData) > 0 {
+			arr = make([]string, len(typeData))
+			for i, v := range typeData {
+				arr[i] = c.parseEnvString(v)
+			}
 		}
 	default:
 		c.addErrorf("value cannot be convert to []string, key is '%s'", key)
