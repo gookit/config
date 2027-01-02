@@ -651,3 +651,50 @@ func TestConfig_GetValue_arrayIndexPath(t *testing.T) {
 	is.NoErr(err)
 	is.Eq("v", c.Get("literal[0]"))
 }
+
+type configStringWithMethod string
+
+func (configStringWithMethod) String() string { return "custom" }
+
+type configStringError string
+
+func (configStringError) Error() string { return "error text" }
+
+func TestConfig_DefinedStringsInCollections(t *testing.T) {
+	type namedString string
+	const token = "$" + "{GOOKIT_TEST_COLLECTION_STRING}"
+	t.Setenv("GOOKIT_TEST_COLLECTION_STRING", "expanded")
+
+	for _, parseEnv := range []bool{false, true} {
+		for _, cache := range []bool{false, true} {
+			t.Run(fmt.Sprintf("env=%v/cache=%v", parseEnv, cache), func(t *testing.T) {
+				is := assert.New(t)
+				c := New("collections", func(o *Options) {
+					o.ParseEnv = parseEnv
+					o.EnableCache = cache
+				})
+				want := token
+				if parseEnv {
+					want = "expanded"
+				}
+				values := []any{namedString(token), token, configStringWithMethod(token), configStringError(token), 7}
+				is.NoErr(c.Set("list", values))
+				is.NoErr(c.Set("map", map[string]any{"named": values[0], "plain": values[1], "custom": values[2], "error": values[3], "number": values[4]}))
+				is.NoErr(c.Set("legacy", map[any]any{"named": values[0], "plain": values[1], "custom": values[2], "error": values[3], "number": values[4]}))
+
+				is.NotPanics(func() {
+					for i := 0; i < 2; i++ {
+						is.Eq([]string{want, want, "custom", "error text", "7"}, c.Strings("list"))
+					}
+				})
+				wantMap := map[string]string{"named": want, "plain": want, "custom": "custom", "error": "error text", "number": "7"}
+				for i := 0; i < 2; i++ {
+					is.Eq(wantMap, c.StringMap("map"))
+					is.Eq(wantMap, c.StringMap("legacy"))
+				}
+				raw, _ := c.GetValue("list")
+				is.Eq(namedString(token), raw.([]any)[0])
+			})
+		}
+	}
+}
