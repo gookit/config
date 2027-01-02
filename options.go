@@ -62,6 +62,8 @@ type Options struct {
 	// DumpFormat default write format. default is 'json'
 	DumpFormat string
 	// ReadFormat default input format. default is 'json'
+	//
+	// It is used when no format is given, eg. on loading a file without an extension.
 	ReadFormat string
 	// DecoderConfig setting for binding data to struct. such as: TagName
 	DecoderConfig *mapstructure.DecoderConfig

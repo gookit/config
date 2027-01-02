@@ -696,6 +696,11 @@ func toAnyList(rv reflect.Value) []any {
 
 // parse config source code to Config.
 func (c *Config) parseSourceToMap(format string, blob []byte) (map[string]any, error) {
+	// no format is given, eg. the file has no extension: use the default input format
+	if format == "" {
+		format = c.opts.ReadFormat
+	}
+
 	format = c.resolveFormat(format)
 	decode := c.decoders[format]
 	if decode == nil {
