@@ -496,7 +496,8 @@ func (c *Config) LoadFromDir(dirPath, format string, loFns ...LoadOptFn) (err er
 	if err != nil {
 		return err
 	}
-	if lo.DataKey != "" {
+	// no file is matched: keep the existing value of the DataKey
+	if len(dataList) > 0 {
 		dirData[lo.DataKey] = dataList
 	}
 
