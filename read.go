@@ -327,6 +327,7 @@ func Duration(key string, defVal ...time.Duration) time.Duration { return dc.Dur
 //
 // The stored value may be a Go duration string (e.g. "300s", "1h30m", "20m").
 // A bare integer is treated as nanoseconds for backwards compatibility.
+// Any other value records an error, see Config.Error(), and the default value is returned.
 func (c *Config) Duration(key string, defVal ...time.Duration) time.Duration {
 	str, exist := c.getString(key)
 	if !exist {
@@ -346,6 +347,7 @@ func (c *Config) Duration(key string, defVal ...time.Duration) time.Duration {
 		return time.Duration(n)
 	}
 
+	c.addErrorf("the value '%s' of key '%s' cannot be convert to duration", str, key)
 	if len(defVal) > 0 {
 		return defVal[0]
 	}
