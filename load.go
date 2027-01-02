@@ -75,34 +75,31 @@ func LoadFilesByFilter(configFiles []string, filter FileFilterFn) error {
 }
 
 // LoadFilesByFilter load one or multi files by give filter checked, will fire OnLoadData event
-//   - `filter` return format can be emtpy, will auto detect it by file extension
+//   - the filter runs before each file is loaded and can read the data loaded so far.
+//   - the filter can return an empty format to auto detect it by file extension.
 func (c *Config) LoadFilesByFilter(configFiles []string, filter FileFilterFn) error {
-	// tip: run the filter before the data lock is held, it's a user callback and may
-	// call the getter methods.
-	loadFiles := make([]string, 0, len(configFiles))
-	formats := make([]string, 0, len(configFiles))
+	var attempted bool
+	var err error
 	for _, file := range configFiles {
+		// A user callback may call Config methods, so run it outside both locks.
 		shouldLoad, format := filter(file, c)
 		if !shouldLoad {
 			continue
 		}
 
-		loadFiles = append(loadFiles, file)
-		formats = append(formats, format)
-	}
-
-	if len(loadFiles) == 0 {
-		return nil
-	}
-
-	return c.writeAndHook(OnLoadData, func() error {
-		for i, file := range loadFiles {
-			if err := c.loadFile(file, false, formats[i]); err != nil {
-				return err
-			}
+		attempted = true
+		err = c.writeAndHook("", func() error {
+			return c.loadFile(file, false, format)
+		})
+		if err != nil {
+			break
 		}
-		return nil
-	})
+	}
+
+	if attempted {
+		c.fireHookScoped(OnLoadData)
+	}
+	return err
 }
 
 // LoadRemote load config data from remote URL.
