@@ -453,9 +453,40 @@ func (c *Config) Ints(key string) (arr []int) {
 			arr = append(arr, iv)
 		}
 	default:
+		// a slice or array of another number type, such as []int64 or []uint.
+		rv := reflect.ValueOf(rawVal)
+		if (rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array) && isNumberKind(rv.Type().Elem().Kind()) {
+			for i := 0; i < rv.Len(); i++ {
+				iv, err := numberToInt(rv.Index(i))
+				if err != nil {
+					c.addError(err)
+					return nil
+				}
+				arr = append(arr, iv)
+			}
+			return
+		}
+
 		c.addErrorf("value cannot be convert to []int, key is '%s'", key)
 	}
 	return
+}
+
+// isNumberKind reports whether the kind is an integer or a float.
+func isNumberKind(kind reflect.Kind) bool {
+	return kind >= reflect.Int && kind <= reflect.Float64 && kind != reflect.Uintptr
+}
+
+// numberToInt converts a number to int, the type can be a defined type such as time.Duration.
+func numberToInt(rv reflect.Value) (int, error) {
+	switch {
+	case rv.CanInt():
+		return mathutil.ToInt(rv.Int())
+	case rv.CanUint():
+		return mathutil.ToInt(rv.Uint())
+	default:
+		return mathutil.ToInt(rv.Float())
+	}
 }
 
 // IntMap get config data as a map[string]int
@@ -513,6 +544,21 @@ func (c *Config) IntMap(key string) (mp map[string]int) {
 			mp[sk] = iv
 		}
 	default:
+		// a map of another number type, such as map[string]int64.
+		rv := reflect.ValueOf(rawVal)
+		if rv.Kind() == reflect.Map && rv.Type().Key().Kind() == reflect.String && isNumberKind(rv.Type().Elem().Kind()) {
+			mp = make(map[string]int, rv.Len())
+			for iter := rv.MapRange(); iter.Next(); {
+				iv, err := numberToInt(iter.Value())
+				if err != nil {
+					c.addError(err)
+					return map[string]int{} // reset
+				}
+				mp[iter.Key().String()] = iv
+			}
+			return
+		}
+
 		c.addErrorf("value cannot be convert to map[string]int, key is '%s'", key)
 	}
 	return
