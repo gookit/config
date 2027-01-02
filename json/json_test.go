@@ -2,6 +2,7 @@ package json
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/gookit/config/v2"
@@ -95,4 +96,29 @@ func TestDriver(t *testing.T) {
 	is.Err(err)
 
 	config.JSONAllowComments = old
+}
+
+func TestDecoder_largeIntegers(t *testing.T) {
+	c := config.New("test")
+	c.AddDriver(Driver)
+	err := c.LoadStrings(Driver.Name(), `{
+	// a comment
+	"id": 9007199254740993,
+	"neg": -9007199254740993,
+	"max": 18446744073709551615,
+	"float": 1e18,
+	"num": 12,
+	"list": [1, {"id": 123456789012345679}]
+}`)
+	assert.NoErr(t, err)
+
+	assert.Eq(t, int64(9007199254740993), c.Get("id"))
+	assert.Eq(t, int64(-9007199254740993), c.Get("neg"))
+	assert.Eq(t, uint64(math.MaxUint64), c.Get("max"))
+	assert.Eq(t, int64(123456789012345679), c.Get("list.1.id"))
+
+	// other numbers are still float64
+	assert.Eq(t, 1e18, c.Get("float"))
+	assert.Eq(t, float64(12), c.Get("num"))
+	assert.Eq(t, float64(1), c.Get("list.0"))
 }
