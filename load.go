@@ -258,20 +258,24 @@ func (c *Config) LoadFlags(defines []string) (err error) {
 		}
 	}
 
-	// parse and collect
-	flag.Parse()
+	// With ContinueOnError, Visit would also see flags parsed before the error.
+	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+
 	flag.Visit(func(f *flag.Flag) {
 		name := f.Name
 		// only get name in the keys.
-		if _, ok := hash[name]; !ok {
+		if _, ok := hash[name]; !ok || err != nil {
 			return
 		}
 
 		// if f.Value implement the flag.Getter, read typed value
 		if gtr, ok := f.Value.(flag.Getter); ok {
-			_ = c.Set(name, gtr.Get())
-			// } else { // TIP: basic type flag always implements Getter interface
-			// 	_ = c.Set(name, f.Value.String()) // ignore error
+			err = c.Set(name, gtr.Get())
 		}
 	})
 

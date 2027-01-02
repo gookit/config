@@ -2,6 +2,7 @@ package config
 
 import (
 	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -248,6 +249,32 @@ func TestLoadFlags(t *testing.T) {
 	})
 	// fmt.Println(err)
 	// fmt.Printf("%#v\n", c.Data())
+}
+
+func TestLoadFlagsErrors(t *testing.T) {
+	args, flags := os.Args, flag.CommandLine
+	t.Cleanup(func() { os.Args, flag.CommandLine = args, flags })
+
+	t.Run("parse error before applying flags", func(t *testing.T) {
+		flag.CommandLine = flag.NewFlagSet("app", flag.ContinueOnError)
+		flag.CommandLine.SetOutput(io.Discard)
+		os.Args = []string{"app", "--env=prod", "--port=invalid"}
+
+		c := New("app")
+		c.SetData(map[string]any{"env": "dev", "port": 8080})
+		assert.Err(t, c.LoadFlags([]string{"env", "port:int"}))
+		assert.Eq(t, "dev", c.String("env"))
+		assert.Eq(t, 8080, c.Int("port"))
+	})
+
+	t.Run("config rejects value", func(t *testing.T) {
+		flag.CommandLine = flag.NewFlagSet("app", flag.ContinueOnError)
+		os.Args = []string{"app", "--env=prod"}
+
+		c := New("app", Readonly)
+		assert.Eq(t, ErrReadonly, c.LoadFlags([]string{"env"}))
+		assert.False(t, c.Exists("env"))
+	})
 }
 
 func TestLoadOSEnv(t *testing.T) {
