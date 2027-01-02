@@ -338,13 +338,14 @@ func (c *Config) ClearCaches() {
  * helper methods
  *************************************************************/
 
-// writeAndHook run fn with the data write lock held, then fire the hook after the data
+// writeAndHook run fn with the data write lock held, then optionally fire the hook after the data
 // lock is released. the lock order is hookMu -> lock:
 //
 //   - the hook is fired without the data lock, so it can use the getter methods.
 //   - hookMu is held until the hook returns, so no other Set/SetData/load scope can
 //     change the data while the hook is running, the hook can read the whole data set.
 //   - the read caches are cleared when the data lock is still held, before the hook.
+//   - an empty hookName skips the hook, for loads that span multiple write scopes.
 func (c *Config) writeAndHook(hookName string, fn func() error) error {
 	c.hookMu.Lock()
 	defer c.hookMu.Unlock()
@@ -354,7 +355,9 @@ func (c *Config) writeAndHook(hookName string, fn func() error) error {
 	c.ClearCaches()
 	c.lock.Unlock()
 
-	c.fireHook(hookName)
+	if hookName != "" {
+		c.fireHook(hookName)
+	}
 	return err
 }
 
