@@ -12,6 +12,12 @@ Release notes for versions older than `v2.2.8` are on the
 
 ### Fixed
 
+- `StringMap` and `Strings` converted a defined string type (`type Name string`) with `MustString`/`QuietString` instead of `parseEnvValue`, which panicked or skipped `ParseEnv` expansion. Defined string types now go through the same env parsing as `string`, while `fmt.Stringer`/`error` keep their own text. #286
+- `LoadFlags` called `flag.Parse()` and ignored the errors of `c.Set`, so a bad flag value stopped parsing without an error and flags parsed before the error were still applied. It parses with `CommandLine.Parse`, returns parse errors, stops applying flags on error and returns a `Set` error. #285
+- Extended duration parsing (`1day`, `1week2hours`) accepted a leading `-` but not `+`, so `+1day` stayed a string. A leading `+` followed by a digit is parsed by the extended parser now. #283
+- `Ints` and `IntMap` only accepted `[]int`/`map[string]int` and the JSON float64 forms, so a slice or map of another number type (`[]int64`, `[]uint`, `map[string]uint16`) gave a conversion error. Numeric element/key types are converted with `mathutil.ToInt` now. #282
+- `Config.err` was written by getters while holding the data read lock and cleared by `Error()` without a lock, so concurrent reads raced. A mutex guards the last error now. #280
+- The JSON and JSON5 drivers did not keep large integers exact (the #278 fix only applied to the default JSON driver). Both now restore integers from 2^53 on with the shared `internal/jsonint` helper. #279
 - JSON decoding to `map[string]any` converted every number to `float64`, so integers from 2^53 on were rounded (`9007199254740993` became `9007199254740992`). Large integers are decoded to `int64`/`uint64` when they fit now; other numbers stay `float64`. #278
 - `MustString` panicked only for a missing key; an existing empty string (`""` or an env var with an empty value) was returned. It now panics on an empty value too. #277
 - YAML encoding wrote large and small floats in exponent form without a point (`1e+06`), which YAML reads back as a string. Floats are written with a decimal point (or as `.nan`/`.inf`) now. #276
