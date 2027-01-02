@@ -75,8 +75,9 @@ var dc = New("default")
 
 // Config structure definition
 type Config struct {
-	// save the latest error, will clear after read.
-	err error
+	// Getters can record errors while holding the data read lock.
+	errMu sync.Mutex
+	err   error
 	// config instance name
 	name string
 	lock sync.RWMutex
@@ -266,6 +267,9 @@ func (c *Config) AliasMap() map[string]string { return c.aliasMap }
 
 // Error get last error, will clear after read.
 func (c *Config) Error() error {
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+
 	err := c.err
 	c.err = nil
 	return err
@@ -376,10 +380,12 @@ func (c *Config) fireHook(name string) {
 
 // record error
 func (c *Config) addError(err error) {
+	c.errMu.Lock()
 	c.err = err
+	c.errMu.Unlock()
 }
 
 // format and record error
 func (c *Config) addErrorf(format string, a ...any) {
-	c.err = fmt.Errorf(format, a...)
+	c.addError(fmt.Errorf(format, a...))
 }
