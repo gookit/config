@@ -168,5 +168,5 @@ func (c *Config) DumpToFile(fileName string, format string) (err error) {
 	if _, err = c.DumpTo(&buf, format); err != nil {
 		return err
 	}
-	return os.WriteFile(fileName, buf.Bytes(), os.ModePerm)
+	return os.WriteFile(fileName, buf.Bytes(), defaultFilePerm)
 }

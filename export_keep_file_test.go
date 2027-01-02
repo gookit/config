@@ -37,3 +37,27 @@ func TestDumpToFile_keepsFileOnEncodeError(t *testing.T) {
 	// the trailing newline of the output is kept
 	assert.Eq(t, byte('\n'), bs[len(bs)-1])
 }
+
+// DumpToFile created the file with os.ModePerm(0777), so a config file was executable.
+func TestDumpToFile_newFilePerm(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "cfg.json")
+
+	c := New("dump-perm")
+	assert.NoErr(t, c.Set("answer", 42))
+	assert.NoErr(t, c.DumpToFile(path, "json"))
+
+	fi, err := os.Stat(path)
+	assert.NoErr(t, err)
+	assert.Eq(t, os.FileMode(0), fi.Mode().Perm()&0111)
+
+	// the mode of an existing file is kept
+	exist := filepath.Join(dir, "exist.json")
+	assert.NoErr(t, os.WriteFile(exist, []byte("{}\n"), 0600))
+	before, err := os.Stat(exist)
+	assert.NoErr(t, err)
+	assert.NoErr(t, c.DumpToFile(exist, "json"))
+	after, err := os.Stat(exist)
+	assert.NoErr(t, err)
+	assert.Eq(t, before.Mode(), after.Mode())
+}
