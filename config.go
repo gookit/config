@@ -61,6 +61,8 @@ const (
 	defaultDelimiter byte = '.'
 	// default struct tag name for binding data to struct
 	defaultStructTag = "mapstructure"
+	// default permission for a new file created by DumpToFile()
+	defaultFilePerm = 0644
 )
 
 // internal vars
